@@ -138,3 +138,15 @@ Append-only. Newest entries at the bottom. One block per working session.
 - Lab spec format, community labs, ValidateInSandbox, labctl, AI generator (fake-model e2e:
   rejected attempt 1, published attempt 2). Real Ollama generation quality unverified.
 - All 14 incidents validated in Docker on entropy-sandbox:latest.
+
+## 2026-11-18 — Local health check and snapshot store swap
+- Go vet and race tests pass in all five modules; frontend build passes.
+- minio/minio and minio/mc are no longer pullable (Docker Hub gone, Quay 401), which blocked
+  `docker compose up`. The snapshot store is now rustfs/rustfs:1.0.6 with an amazon/aws-cli:2.41.0
+  init step that creates the bucket and the 30-day expiry rule. Service names (`minio`,
+  `minio-init`) are unchanged; the data volume is renamed `s3data`.
+- Verified on Compose: all services healthy, guest sandbox terminal, snapshot saved to the bucket,
+  restore into a fresh container with the file intact.
+- Host port 3000 may be taken by another local stack; override the frontend port locally.
+- Not run: Playwright e2e and the Docker lab-solvability test. docs/local-ops.md still says
+  `sleep 35` exits 124; the interactive PTY terminal does not apply the 30s limit.

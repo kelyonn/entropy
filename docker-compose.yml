@@ -21,25 +21,34 @@ services:
       timeout: 3s
       retries: 10
 
+  # S3-compatible snapshot store. The service keeps the name "minio" because the
+  # rest of the stack addresses it as http://minio:9000. The upstream minio/minio
+  # and minio/mc images are no longer published, so this runs RustFS.
   minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
+    image: rustfs/rustfs:1.0.6
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      RUSTFS_ACCESS_KEY: minioadmin
+      RUSTFS_SECRET_KEY: minioadmin
     volumes:
-      - miniodata:/data
+      - s3data:/data
 
   minio-init:
-    image: minio/mc:latest
+    image: amazon/aws-cli:2.41.0
     depends_on:
       minio:
         condition: service_started
+    environment:
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+      AWS_DEFAULT_REGION: us-east-1
     entrypoint: >
       /bin/sh -c "
-      until mc alias set local http://minio:9000 minioadmin minioadmin; do sleep 1; done;
-      mc mb --ignore-existing local/entropy-snapshots;
-      mc ilm rule add --expire-days 30 local/entropy-snapshots || true;
+      until aws --endpoint-url http://minio:9000 s3api head-bucket --bucket entropy-snapshots 2>/dev/null
+      || aws --endpoint-url http://minio:9000 s3 mb s3://entropy-snapshots; do sleep 1; done;
+      aws --endpoint-url http://minio:9000 s3api put-bucket-lifecycle-configuration
+      --bucket entropy-snapshots
+      --lifecycle-configuration '{\"Rules\":[{\"ID\":\"expire-30d\",\"Status\":\"Enabled\",\"Filter\":{\"Prefix\":\"\"},\"Expiration\":{\"Days\":30}}]}'
+      || true;
       "
 
   keycloak:
@@ -261,6 +270,6 @@ services:
 
 volumes:
   pgdata:
-  miniodata:
+  s3data:
   snapshotdata:
   ollamadata:

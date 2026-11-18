@@ -32,6 +32,10 @@ VM/tunnel inputs in `docs/your-actions.md`.
 - Telemetry: CPU, memory, and PID count with sparklines and a 3D gauge rack
 - Compose builds `entropy-sandbox:latest` (`Dockerfile.sandbox`); Airlock falls back to ubuntu:22.04
 
+## Snapshot store (verified locally 2026-11-18)
+- Compose `minio` service now runs `rustfs/rustfs:1.0.6` (S3 API on 9000); the upstream MinIO
+  images are no longer published. Save and restore verified end to end; volume is `s3data`.
+
 ## What works (verified locally 2026-07-22)
 - `docker compose up --build` — UI `http://localhost:3000`, SM `http://127.0.0.1:8082`
 - Keycloak `http://127.0.0.1:8087`, Grafana `3001`, Prometheus `9090`, Loki `3100`

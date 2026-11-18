@@ -60,7 +60,7 @@ Update Keycloak client redirect URIs to include your public UI origin
 
 ## Persistent volumes
 
-Compose volumes: `pgdata`, `miniodata`, `snapshotdata`, `ollamadata`. Back them
+Compose volumes: `pgdata`, `s3data`, `snapshotdata`, `ollamadata`. Back them
 up with normal volume export / VM snapshots. Treat MinIO and Postgres as the
 learner data plane.
 
