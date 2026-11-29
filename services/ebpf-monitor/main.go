@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -44,7 +45,11 @@ func main() {
 	if smURL == "" {
 		smURL = "http://session-manager:8080"
 	}
-	simulator := os.Getenv("SIMULATOR_MODE") != "false"
+	// Real probes are the default. SIMULATOR_MODE=true forces simulator-only
+	// (lab-injected events, no kernel probes); anything else tries the real
+	// probes and falls back to the simulator path if they cannot attach.
+	var simulator atomic.Bool
+	simulator.Store(os.Getenv("SIMULATOR_MODE") == "true")
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -78,7 +83,13 @@ func main() {
 				zap.Int("pid", ev.PID))
 			return
 		}
+		// Failures are deduplicated per session and type, so a crash loop does
+		// not flood the UI. Observations are deduplicated per message, so two
+		// different files deleted in a row both get through.
 		key := ev.SessionID + ":" + ev.EventType
+		if ebpf.IsObservation(ev.EventType) {
+			key += ":" + ev.Message
+		}
 		if !dedup.allow(key) {
 			return
 		}
@@ -98,13 +109,13 @@ func main() {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		mode := "probes"
-		if simulator {
+		if simulator.Load() {
 			mode = "simulator"
 		}
 		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok", "mode": mode})
 	})
 	mux.HandleFunc("/internal/simulate", func(w http.ResponseWriter, r *http.Request) {
-		if !simulator {
+		if !simulator.Load() {
 			http.Error(w, "simulator disabled", http.StatusNotFound)
 			return
 		}
@@ -130,14 +141,15 @@ func main() {
 
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
-	if !simulator {
+	if !simulator.Load() {
 		go func() {
 			if err := runKernelSource(ctx, logger, record); err != nil {
-				logger.Warn("eBPF probes unavailable; monitor remains healthy", zap.Error(err))
+				logger.Warn("eBPF probes unavailable; falling back to simulated events", zap.Error(err))
+				simulator.Store(true)
 			}
 		}()
 	}
 
-	logger.Info("eBPF monitor starting", zap.String("port", port), zap.Bool("simulator", simulator))
+	logger.Info("eBPF monitor starting", zap.String("port", port), zap.Bool("simulator", simulator.Load()))
 	log.Fatal(http.ListenAndServe(":"+port, mux))
 }

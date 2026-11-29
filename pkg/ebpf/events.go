@@ -7,7 +7,17 @@ const (
 	EventKernelPanic = "kernel_panic"
 	EventSegfault    = "segfault"
 	EventProcessKill = "process_kill"
+	// Observations rather than failures: they feed the AI's context and the
+	// replay, but do not mark the session as crashed.
+	EventFileDelete = "file_delete"
+	EventNetConnect = "net_connect"
 )
+
+// IsObservation reports whether an event describes something the learner did
+// rather than something that broke.
+func IsObservation(eventType string) bool {
+	return eventType == EventFileDelete || eventType == EventNetConnect
+}
 
 type KernelEvent struct {
 	SessionID  string                 `json:"sessionId"`

@@ -177,9 +177,15 @@ services:
     environment:
       - PORT=8083
       - SESSION_MANAGER_URL=http://session-manager:8080
-      - SIMULATOR_MODE=${EBPF_SIMULATOR_MODE:-true}
+      # Real kernel probes by default; set EBPF_SIMULATOR_MODE=true for simulated events only.
+      - SIMULATOR_MODE=${EBPF_SIMULATOR_MODE:-auto}
       - HOST_PROC=/host/proc
-    privileged: ${EBPF_PRIVILEGED:-false}
+    # Loading BPF programs needs privileges. This is the monitor, trusted
+    # infrastructure; user sandboxes never run privileged.
+    privileged: ${EBPF_PRIVILEGED:-true}
+    # The host's cgroup tree, so events from processes that have already
+    # exited can still be matched to their container by cgroup id.
+    cgroup: host
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /proc:/host/proc:ro

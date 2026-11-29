@@ -15,6 +15,7 @@ import (
 	"github.com/cilium/ebpf/perf"
 	pkgebpf "github.com/entropy/pkg/ebpf"
 	"go.uber.org/zap"
+	"golang.org/x/sys/unix"
 )
 
 type bpfKernelEvent struct {
@@ -22,11 +23,21 @@ type bpfKernelEvent struct {
 	Value    int32
 	Kind     uint32
 	Reserved uint32
+	CgroupID uint64
+	Detail   [128]byte
 }
 
 func runKernelSource(ctx context.Context, logger *zap.Logger, emit func(pkgebpf.KernelEvent)) error {
 	if err := os.MkdirAll("/sys/fs/bpf", 0o755); err != nil && !errors.Is(err, os.ErrExist) {
 		return fmt.Errorf("prepare bpf filesystem: %w", err)
+	}
+
+	// Tracepoints attach through tracefs. A fresh container (and Docker
+	// Desktop's VM) has none mounted, so mount it ourselves when privileged.
+	if _, err := os.Stat("/sys/kernel/tracing/events"); err != nil {
+		if mErr := unix.Mount("nodev", "/sys/kernel/tracing", "tracefs", 0, ""); mErr != nil {
+			logger.Warn("tracefs not mounted and could not be mounted", zap.Error(mErr))
+		}
 	}
 
 	var objects entropybpfObjects
@@ -46,6 +57,18 @@ func runKernelSource(ctx context.Context, logger *zap.Logger, emit func(pkgebpf.
 		return fmt.Errorf("attach sys_enter_exit_group: %w", err)
 	}
 	defer exitLink.Close()
+
+	unlinkLink, err := link.Tracepoint("syscalls", "sys_enter_unlinkat", objects.TraceSysEnterUnlinkat, nil)
+	if err != nil {
+		return fmt.Errorf("attach sys_enter_unlinkat: %w", err)
+	}
+	defer unlinkLink.Close()
+
+	connectLink, err := link.Tracepoint("syscalls", "sys_enter_connect", objects.TraceSysEnterConnect, nil)
+	if err != nil {
+		return fmt.Errorf("attach sys_enter_connect: %w", err)
+	}
+	defer connectLink.Close()
 
 	oomLink, err := link.Kprobe("oom_kill_process", objects.TraceOomKillProcess, nil)
 	if err != nil {
@@ -92,7 +115,13 @@ func runKernelSource(ctx context.Context, logger *zap.Logger, emit func(pkgebpf.
 			logger.Warn("decode eBPF event", zap.Error(err))
 			continue
 		}
+		if isRuntimeNoise(raw) {
+			continue
+		}
 		sessionID := resolver.Resolve(int(raw.PID))
+		if sessionID == "" {
+			sessionID = resolver.ResolveCgroup(raw.CgroupID)
+		}
 		event := normalizeBPFEvent(raw, sessionID)
 		emit(event)
 	}
@@ -112,7 +141,7 @@ func normalizeBPFEvent(raw bpfKernelEvent, sessionID string) pkgebpf.KernelEvent
 	case 1:
 		event.EventType = pkgebpf.EventProcessKill
 		event.Signal = int(raw.Value)
-		event.Message = fmt.Sprintf("process %d received signal %d", raw.PID, raw.Value)
+		event.Message = fmt.Sprintf("process %d sent signal %d to the sandbox init (PID 1)", raw.PID, raw.Value)
 	case 2:
 		event.ExitCode = int(raw.Value)
 		if raw.Value == 139 {
@@ -130,6 +159,35 @@ func normalizeBPFEvent(raw bpfKernelEvent, sessionID string) pkgebpf.KernelEvent
 		event.EventType = pkgebpf.EventKernelPanic
 		event.ExitCode = 99
 		event.Message = "kernel panic detected"
+	case 5:
+		path := string(bytes.TrimRight(raw.Detail[:], "\x00"))
+		if i := bytes.IndexByte(raw.Detail[:], 0); i >= 0 {
+			path = string(raw.Detail[:i])
+		}
+		event.EventType = pkgebpf.EventFileDelete
+		event.Message = fmt.Sprintf("process %d deleted %s", raw.PID, path)
+		event.Raw["path"] = path
+	case 6:
+		port := binary.BigEndian.Uint16(raw.Detail[2:4])
+		ip := fmt.Sprintf("%d.%d.%d.%d", raw.Detail[4], raw.Detail[5], raw.Detail[6], raw.Detail[7])
+		event.EventType = pkgebpf.EventNetConnect
+		event.Message = fmt.Sprintf("process %d tried to connect to %s:%d", raw.PID, ip, port)
+		event.Raw["address"] = fmt.Sprintf("%s:%d", ip, port)
 	}
 	return event
+}
+
+// isRuntimeNoise drops file deletions made by the container runtime itself
+// while it sets up or tears down a sandbox: they run in the sandbox's cgroup
+// but use host paths no learner can reach.
+func isRuntimeNoise(raw bpfKernelEvent) bool {
+	if raw.Kind != 5 {
+		return false
+	}
+	for _, prefix := range []string{"/var/lib/docker/", "/run/containerd/", "/run/docker/", "/sys/fs/cgroup/"} {
+		if bytes.HasPrefix(raw.Detail[:], []byte(prefix)) {
+			return true
+		}
+	}
+	return false
 }

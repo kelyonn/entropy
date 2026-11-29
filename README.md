@@ -139,12 +139,7 @@ curl -i -H 'X-Guest: 1' http://127.0.0.1:3000/api/session/new
 curl -i http://127.0.0.1:8082/metrics
 ```
 
-On a Linux host, switch from the simulator to real kernel probes:
-
-```bash
-EBPF_SIMULATOR_MODE=false EBPF_PRIVILEGED=true \
-  docker compose -f docker-compose.yml -f docker-compose.linux.yml up -d --build
-```
+The eBPF monitor attaches real kernel probes by default, on Linux and inside Docker Desktop's VM alike, and falls back to simulated events if it cannot. `EBPF_SIMULATOR_MODE=true` forces the simulator. See [`docs/linux-ebpf.md`](docs/linux-ebpf.md) for what the probes see and how they were validated.
 
 <details>
 <summary><b>Frontend development with Vite</b></summary>

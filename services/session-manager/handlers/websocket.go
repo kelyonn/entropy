@@ -137,6 +137,11 @@ type conn struct {
 	// procTreeOn is set while the learner has the process view open.
 	procTreeOn atomic.Bool
 
+	// observed holds recent kernel observations (files deleted, connections
+	// attempted) for the AI's context. Newest last, capped at maxObserved.
+	obsMu    sync.Mutex
+	observed []string
+
 	commandsRun   atomic.Int64
 	crashes       atomic.Int64
 	labsCompleted atomic.Int64
@@ -248,6 +253,13 @@ func (c *conn) aiContext() string {
 		}
 	}
 	c.labMu.Unlock()
+	if obs := c.recentObservations(); obs != "" {
+		if b.Len() > 0 {
+			b.WriteString("\n")
+		}
+		b.WriteString("What the kernel saw in the sandbox, oldest first:\n")
+		b.WriteString(obs)
+	}
 	if trail := c.recentTrail(6); trail != "" {
 		if b.Len() > 0 {
 			b.WriteString("\n")
@@ -256,6 +268,29 @@ func (c *conn) aiContext() string {
 		b.WriteString(trail)
 	}
 	return b.String()
+}
+
+const maxObserved = 10
+
+func (c *conn) observe(message string) {
+	if message == "" {
+		return
+	}
+	c.obsMu.Lock()
+	defer c.obsMu.Unlock()
+	c.observed = append(c.observed, message)
+	if len(c.observed) > maxObserved {
+		c.observed = c.observed[len(c.observed)-maxObserved:]
+	}
+}
+
+func (c *conn) recentObservations() string {
+	c.obsMu.Lock()
+	defer c.obsMu.Unlock()
+	if len(c.observed) == 0 {
+		return ""
+	}
+	return "- " + strings.Join(c.observed, "\n- ")
 }
 
 type trailEntry struct {
@@ -603,6 +638,10 @@ func (h *WebSocketHandler) Handle(w http.ResponseWriter, r *http.Request) {
 		for {
 			select {
 			case event := <-kernelEvents:
+				if pkgebpf.IsObservation(event.EventType) {
+					c.observe(event.Message)
+					continue
+				}
 				exitCode := event.ExitCode
 				if exitCode == 0 {
 					switch event.EventType {

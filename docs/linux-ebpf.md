@@ -32,22 +32,44 @@ context over the WebSocket.
   - `/proc` → `/host/proc:ro`
   - `/sys/fs/bpf`
 
+## What the probes see
+
+| Event | Probe | Reported as |
+|---|---|---|
+| A signal sent to the sandbox's init (PID 1) | `tracepoint/syscalls/sys_enter_kill` | `process_kill`, a failure |
+| A process exiting non-zero | `tracepoint/syscalls/sys_enter_exit_group` | `process_exit` or `segfault`, a failure |
+| The OOM killer choosing a process | `kprobe/oom_kill_process` | `oom_kill`, a failure |
+| A kernel panic | `kprobe/panic` | `kernel_panic`, a failure |
+| A file or directory deleted | `tracepoint/syscalls/sys_enter_unlinkat` | `file_delete`, an observation |
+| An outbound IPv4 connection attempted | `tracepoint/syscalls/sys_enter_connect` | `net_connect`, an observation |
+
+Failures mark the session as crashed and start an explanation. Observations do
+not; they go into the AI's context, so it can say *which* file disappeared or
+*which* address the app was trying to reach.
+
+Each event carries the cgroup id it happened in, read in the kernel. Processes
+like `rm` and `nc` exit before user space can read `/proc/<pid>`, so the monitor
+matches those events to their container through the host's cgroup tree
+(`cgroup: host` in Compose).
+
 ## Enable real probes
 
-Default Compose keeps the simulator (`EBPF_SIMULATOR_MODE=true`,
-`EBPF_PRIVILEGED=false`) so macOS and locked-down hosts still boot.
+Real probes are the default: Compose runs the monitor privileged with
+`SIMULATOR_MODE=auto`. It mounts tracefs itself if needed, and if the probes
+cannot attach it falls back to the simulator, so locked-down hosts still boot.
+`EBPF_SIMULATOR_MODE=true` forces the simulator.
 
-On the Linux VM:
+## Validation, 2026-11-30
 
-```bash
-# .env (or export)
-EBPF_SIMULATOR_MODE=false
-EBPF_PRIVILEGED=true
+Run on Docker Desktop's Linux VM (kernel 6.12, arm64) with the real probes. Each
+run started a sandbox (`--network none`, labelled with a session) that deleted
+two files, tried a TCP connection, signalled PID 1 and exited non-zero:
 
-docker compose -f docker-compose.yml -f docker-compose.linux.yml up -d --build ebpf-monitor
-```
-
-`docker-compose.linux.yml` forces privileged mode and `SIMULATOR_MODE=false`.
+- 8 of 8 runs delivered all 5 events to the session, including the deletions
+  and the connection attempt from processes that had already exited.
+- An out-of-memory sandbox (`-m 32m`, `tail /dev/zero`) produced `oom_kill`.
+- Without privileges the monitor reported `mode: simulator` and accepted
+  simulated events; with them it reported `mode: probes` and refused them.
 
 ## Smoke checks
 
@@ -71,7 +93,7 @@ docker compose logs ebpf-monitor --tail 50
 4. Simulator endpoint must be off when real probes are on:
 
 ```bash
-# should 404 when SIMULATOR_MODE=false
+# should 404 while the real probes are attached
 curl -i -X POST http://127.0.0.1:8083/internal/simulate \
   -H 'Content-Type: application/json' \
   -d '{"sessionId":"x","eventType":"oom_kill","pid":1}'
@@ -82,6 +104,6 @@ publish temporarily for debugging.)
 
 ## Dev-only simulator
 
-When `SIMULATOR_MODE` is not `false` (Compose default), the service emits the
+With `SIMULATOR_MODE=true`, or when the probes cannot attach, the service emits the
 same JSON shape without kernel probes. Use it on macOS and for UI demos. Do not
 treat simulator-only runs as Req 7 pass for production acceptance.

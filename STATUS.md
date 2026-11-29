@@ -64,5 +64,5 @@ VM/tunnel inputs in `docs/your-actions.md`.
 ## Blockers (production only)
 - Waiting on operator Phase A paste-back (`docs/closeout-pasteback.md`)
 - Live Cloudflare Tunnel HTTPS/WSS not yet operator-validated
-- Real eBPF probes not yet validated on the operator Linux VM
+- Real eBPF probes validated on Linux 6.12 (Docker Desktop VM); see docs/linux-ebpf.md
 - Public Keycloak redirect/issuer alignment pending tunnel hostnames

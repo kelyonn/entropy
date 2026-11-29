@@ -5,13 +5,16 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"io/fs"
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"go.uber.org/zap"
@@ -24,6 +27,10 @@ type sessionResolver struct {
 	client *http.Client
 	mu     sync.Mutex
 	cache  map[string]resolvedSession
+
+	cgMu    sync.Mutex
+	cgroups map[uint64]string    // cgroup id (inode) -> container id
+	misses  map[uint64]time.Time // ids that matched no container, recently
 }
 
 type resolvedSession struct {
@@ -38,10 +45,61 @@ func newSessionResolver(logger *zap.Logger) *sessionResolver {
 		},
 	}
 	return &sessionResolver{
-		logger: logger,
-		client: &http.Client{Transport: transport, Timeout: 2 * time.Second},
-		cache:  map[string]resolvedSession{},
+		logger:  logger,
+		client:  &http.Client{Transport: transport, Timeout: 2 * time.Second},
+		cache:   map[string]resolvedSession{},
+		cgroups: map[uint64]string{},
+		misses:  map[uint64]time.Time{},
 	}
+}
+
+// ResolveCgroup maps a cgroup id (the inode of a cgroup v2 directory) to a
+// session, for processes that exited before their /proc entry could be read.
+// The container's cgroup outlives its short-lived processes, so the id is
+// still resolvable. Needs the host's cgroup hierarchy (cgroup: host).
+func (r *sessionResolver) ResolveCgroup(id uint64) string {
+	if id == 0 {
+		return ""
+	}
+	r.cgMu.Lock()
+	containerID, ok := r.cgroups[id]
+	// A new sandbox's cgroup appears moments before its first events, so a
+	// miss rescans at once. Host processes miss every time, so a miss is
+	// remembered for two seconds to keep them from rescanning constantly.
+	if !ok && time.Since(r.misses[id]) > 2*time.Second {
+		r.scanCgroups()
+		if containerID, ok = r.cgroups[id]; !ok {
+			r.misses[id] = time.Now()
+		}
+	}
+	r.cgMu.Unlock()
+	if !ok {
+		return ""
+	}
+	return r.sessionFor(containerID)
+}
+
+// scanCgroups indexes every cgroup directory whose path names a container.
+// Called with cgMu held.
+func (r *sessionResolver) scanCgroups() {
+	root := os.Getenv("HOST_CGROUP")
+	if root == "" {
+		root = "/sys/fs/cgroup"
+	}
+	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || !d.IsDir() {
+			return nil
+		}
+		containerID := containerIDPattern.FindString(path)
+		if containerID == "" {
+			return nil
+		}
+		var st syscall.Stat_t
+		if syscall.Stat(path, &st) == nil {
+			r.cgroups[st.Ino] = containerID
+		}
+		return nil
+	})
 }
 
 func (r *sessionResolver) Resolve(pid int) string {
@@ -57,7 +115,11 @@ func (r *sessionResolver) Resolve(pid int) string {
 	if containerID == "" {
 		return ""
 	}
+	return r.sessionFor(containerID)
+}
 
+// sessionFor returns the entropy.session label of a container, cached.
+func (r *sessionResolver) sessionFor(containerID string) string {
 	r.mu.Lock()
 	if cached, ok := r.cache[containerID]; ok && time.Now().Before(cached.expiresAt) {
 		r.mu.Unlock()
