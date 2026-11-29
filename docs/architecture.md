@@ -4,19 +4,19 @@ Maps current implementation to the PRD target. See [docs/design.md](design.md) f
 
 ## Delivery decisions (locked)
 - **Target:** Full free-stack production (Keycloak, Postgres, MinIO/S3-compatible, Ollama, Prometheus/Grafana/Loki, Cloudflare Tunnel).
-- **Shape:** Session Manager, Airlock Core, AI Explainer, eBPF Monitor (DaemonSet).
-- **WebSocket:** Session Manager only; internal HTTP to Airlock and AI.
+- **Shape:** Session Manager, Spawner Core, AI Explainer, eBPF Monitor (DaemonSet).
+- **WebSocket:** Session Manager only; internal HTTP to Spawner and AI.
 
 ## Current local implementation
 
-Compose runs the React frontend, Session Manager, Airlock, AI Explainer, eBPF
+Compose runs the React frontend, Session Manager, Spawner, AI Explainer, eBPF
 simulator, PostgreSQL, Redis, and MinIO.
 
 ```mermaid
 flowchart TB
   FE["React frontend"]
   SM["Session Manager"]
-  Airlock["Airlock"]
+  Spawner["Spawner"]
   AI["AI Explainer"]
   Ebpf["eBPF simulator"]
   Redis[(Redis)]
@@ -29,9 +29,9 @@ flowchart TB
   SM --> Redis
   SM --> PG
   SM --> MinIO
-  SM --> Airlock
+  SM --> Spawner
   SM --> AI
-  Airlock --> Docker
+  Spawner --> Docker
   AI --> Ollama
   Ebpf --> SM
 ```
@@ -43,7 +43,7 @@ flowchart TB
   FE["React on VM/Proxy"]
   Cognito["Keycloak (OIDC/JWKS)"]
   SM["Session Manager"]
-  Airlock["Airlock Core"]
+  Spawner["Spawner Core"]
   AI["AI Explainer"]
   Ebpf["eBPF Monitor"]
   PG[(Postgres)]
@@ -54,12 +54,12 @@ flowchart TB
 
   FE --> Cognito
   FE -->|HTTPS WSS| SM
-  SM --> Airlock
+  SM --> Spawner
   SM --> AI
   SM --> PG
   SM --> Redis
   SM --> S3
-  Airlock --> Docker
+  Spawner --> Docker
   Ebpf --> SM
   AI --> Bedrock
   AI --> Redis
@@ -70,7 +70,7 @@ flowchart TB
 | Path | Role |
 |------|------|
 | `services/session-manager/` | HTTP + WS, OIDC/JWT validation, lifecycle, snapshots |
-| `services/airlock/` | Docker exec, spawn, timeout kill |
+| `services/spawner/` | Docker exec, spawn, timeout kill |
 | `services/ai-explainer/` | LLM stream, cache, rate limit |
 | `services/ebpf-monitor/` | Kernel events, dedup, ingest to SM |
 | `pkg/` | Shared WS types, internal clients, DB |

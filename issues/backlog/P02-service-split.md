@@ -5,11 +5,11 @@ Stage: P2
 Requirements: (architecture)
 
 ## Goal
-Session Manager, Airlock, AI Explainer as separate services; Compose multi-service.
+Session Manager, Spawner, AI Explainer as separate services; Compose multi-service.
 
 ## Checklist
 - [x] `services/session-manager/` — HTTP, WS, session, restore
-- [x] `services/airlock/` — spawn, exec, stats
+- [x] `services/spawner/` — spawn, exec, stats
 - [x] `services/ai-explainer/` — Bedrock, rate limit
 - [x] docker-compose.yml wires three services + healthchecks
 - [x] Frontend proxies only to session-manager

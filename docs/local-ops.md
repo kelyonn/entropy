@@ -15,7 +15,7 @@ Supported path: Docker Compose. Optional: Vite against Session Manager on host
 | `3100` | Loki |
 | `5175` | Vite (optional; proxies to `8082`) |
 
-Compose-internal only: Airlock `8081`, AI Explainer `8082`, eBPF `8083`, Redis,
+Compose-internal only: Spawner `8081`, AI Explainer `8082`, eBPF `8083`, Redis,
 Postgres, MinIO, Ollama, Promtail. Host `8082` is Session Manager, not AI
 Explainer.
 

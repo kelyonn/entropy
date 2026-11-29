@@ -15,7 +15,7 @@ import (
 )
 
 // ptyUpgrader serves the Compose-internal PTY bridge. Only the Session
-// Manager reaches Airlock, so origin checks happen there.
+// Manager reaches Spawner, so origin checks happen there.
 var ptyUpgrader = websocket.Upgrader{
 	ReadBufferSize:  4096,
 	WriteBufferSize: 16384,

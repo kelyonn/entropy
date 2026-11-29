@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/entropy/pkg/airlock"
+	"github.com/entropy/pkg/spawner"
 	"github.com/entropy/services/session-manager/labs"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
@@ -33,22 +33,22 @@ const (
 type GeneratorHandler struct {
 	rdb     *redis.Client
 	logger  *zap.Logger
-	airlock *airlock.Client
+	spawner *spawner.Client
 	aiURL   string
 	http    *http.Client
 }
 
 func NewGeneratorHandler(rdb *redis.Client, logger *zap.Logger) *GeneratorHandler {
-	airURL := os.Getenv("AIRLOCK_URL")
+	airURL := os.Getenv("SPAWNER_URL")
 	if airURL == "" {
-		airURL = "http://airlock:8081"
+		airURL = "http://spawner:8081"
 	}
 	aiURL := os.Getenv("AI_EXPLAINER_URL")
 	if aiURL == "" {
 		aiURL = "http://ai-explainer:8082"
 	}
 	return &GeneratorHandler{
-		rdb: rdb, logger: logger, airlock: airlock.NewClient(airURL),
+		rdb: rdb, logger: logger, spawner: spawner.NewClient(airURL),
 		aiURL: strings.TrimRight(aiURL, "/"), http: &http.Client{Timeout: 5 * time.Minute},
 	}
 }
@@ -264,9 +264,9 @@ func uniqueLabID(id string) string {
 	return strings.Trim(id, "-")
 }
 
-// airlockRunner validates labs in a throwaway sandbox spawned by Airlock.
-type airlockRunner struct {
-	client      *airlock.Client
+// spawnerRunner validates labs in a throwaway sandbox spawned by Spawner.
+type spawnerRunner struct {
+	client      *spawner.Client
 	sessionID   string
 	containerID string
 }
@@ -275,18 +275,18 @@ func (g *GeneratorHandler) newRunner(ctx context.Context) (labs.Runner, error) {
 	buf := make([]byte, 6)
 	_, _ = rand.Read(buf)
 	sessionID := "labgen-" + hex.EncodeToString(buf)
-	id, err := g.airlock.Spawn(ctx, sessionID, "", "")
+	id, err := g.spawner.Spawn(ctx, sessionID, "", "")
 	if err != nil {
 		return nil, err
 	}
-	return &airlockRunner{client: g.airlock, sessionID: sessionID, containerID: id}, nil
+	return &spawnerRunner{client: g.spawner, sessionID: sessionID, containerID: id}, nil
 }
 
-func (a *airlockRunner) Run(ctx context.Context, script string) (string, int, error) {
+func (a *spawnerRunner) Run(ctx context.Context, script string) (string, int, error) {
 	var out strings.Builder
 	code := -1
-	err := a.client.ExecStream(ctx, airlock.ExecRequest{SessionID: a.sessionID, ContainerID: a.containerID, Command: script},
-		func(ch airlock.ExecChunk) error {
+	err := a.client.ExecStream(ctx, spawner.ExecRequest{SessionID: a.sessionID, ContainerID: a.containerID, Command: script},
+		func(ch spawner.ExecChunk) error {
 			out.WriteString(ch.Stdout)
 			out.WriteString(ch.Stderr)
 			if ch.Completed {
@@ -297,6 +297,6 @@ func (a *airlockRunner) Run(ctx context.Context, script string) (string, int, er
 	return out.String(), code, err
 }
 
-func (a *airlockRunner) Close() {
-	_ = a.client.Stop(context.Background(), airlock.StopRequest{SessionID: a.sessionID, ContainerID: a.containerID, GraceSec: 1})
+func (a *spawnerRunner) Close() {
+	_ = a.client.Stop(context.Background(), spawner.StopRequest{SessionID: a.sessionID, ContainerID: a.containerID, GraceSec: 1})
 }

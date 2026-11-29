@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/entropy/pkg/airlock"
+	"github.com/entropy/pkg/spawner"
 	"github.com/entropy/pkg/db"
 	"github.com/entropy/services/session-manager/session"
 	"github.com/entropy/services/session-manager/storage"
@@ -22,18 +22,18 @@ type RestoreHandler struct {
 	logger  *zap.Logger
 	store   *db.Store
 	storage *storage.Client
-	airlock *airlock.Client
+	spawner *spawner.Client
 	manager *session.Manager
 }
 
 func NewRestoreHandler(rdb *redis.Client, logger *zap.Logger, store *db.Store, storageClient *storage.Client, manager *session.Manager) *RestoreHandler {
-	airURL := os.Getenv("AIRLOCK_URL")
+	airURL := os.Getenv("SPAWNER_URL")
 	if airURL == "" {
-		airURL = "http://airlock:8081"
+		airURL = "http://spawner:8081"
 	}
 	return &RestoreHandler{
 		rdb: rdb, logger: logger, store: store, storage: storageClient,
-		airlock: airlock.NewClient(airURL), manager: manager,
+		spawner: spawner.NewClient(airURL), manager: manager,
 	}
 }
 
@@ -60,12 +60,12 @@ func (h *RestoreHandler) Snapshot(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tag := fmt.Sprintf("entropy-snapshot:%s", sessionID[:8])
-	if _, err := h.airlock.Commit(ctx, sess.ContainerID, tag); err != nil {
+	if _, err := h.spawner.Commit(ctx, sess.ContainerID, tag); err != nil {
 		http.Error(w, "commit failed: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	gzData, err := h.airlock.SaveImageGzip(ctx, tag)
+	gzData, err := h.spawner.SaveImageGzip(ctx, tag)
 	if err != nil {
 		http.Error(w, "save failed: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -129,20 +129,20 @@ func (h *RestoreHandler) Restore(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "snapshot is empty", http.StatusBadGateway)
 		return
 	}
-	if err := h.airlock.LoadImageGzip(ctx, data); err != nil {
+	if err := h.spawner.LoadImageGzip(ctx, data); err != nil {
 		http.Error(w, "snapshot load failed: "+err.Error(), http.StatusBadGateway)
 		return
 	}
 
 	newID := uuid.New().String()
-	containerID, err := h.airlock.Spawn(ctx, newID, "", imageTag)
+	containerID, err := h.spawner.Spawn(ctx, newID, "", imageTag)
 	if err != nil {
 		http.Error(w, "failed to spawn container: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	userID := r.Header.Get("X-User-Id")
 	if err := h.manager.RegisterRestored(ctx, newID, userID, containerID); err != nil {
-		_ = h.airlock.Stop(ctx, airlock.StopRequest{SessionID: newID, ContainerID: containerID, GraceSec: 5})
+		_ = h.spawner.Stop(ctx, spawner.StopRequest{SessionID: newID, ContainerID: containerID, GraceSec: 5})
 		http.Error(w, "failed to register restored session", http.StatusInternalServerError)
 		return
 	}

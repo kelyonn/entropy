@@ -1,5 +1,5 @@
 # Learner sandbox image. Adds the diagnostic tools the labs teach (ps, top,
-# lsof, ss, strace) on top of the stock Ubuntu userland. Airlock falls back to
+# lsof, ss, strace) on top of the stock Ubuntu userland. Spawner falls back to
 # ubuntu:22.04 when this image is not built, and every lab still works there.
 FROM ubuntu:22.04
 ENV DEBIAN_FRONTEND=noninteractive

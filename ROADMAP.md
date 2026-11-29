@@ -17,16 +17,16 @@ Rewrite STATUS, ROADMAP, architecture; add P00-P12 backlog files mapped to Req 1
 Exit: STATUS current=P0, next=P1; every requirement ID in exactly one backlog file.
 
 ### P1 — Extract shared contracts
-`pkg/` WS envelope, internal Airlock/AI/eBPF APIs, DB helpers. Monolith unchanged.
+`pkg/` WS envelope, internal Spawner/AI/eBPF APIs, DB helpers. Monolith unchanged.
 
 Exit: `pkg/` builds; monolith still runs.
 
-### P2 — Split Session Manager / Airlock / AI Explainer
+### P2 — Split Session Manager / Spawner / AI Explainer
 Three services + Compose; frontend talks only to Session Manager.
 
 Exit: `docker compose up` demo loop PASS through split.
 
-### P3 — Airlock PRD fidelity (Req 6, 4, 14)
+### P3 — Spawner PRD fidelity (Req 6, 4, 14)
 SIGTERM then SIGKILL on timeout; spawn retry 3x; graceful stop.
 
 Exit: `sleep 35` kills process; spawn retries in logs.

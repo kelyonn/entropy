@@ -18,7 +18,7 @@ crash.log
 # Go build artifacts
 services/ebpf-monitor/bpf/*.o
 services/ebpf-monitor/ebpf-monitor
-services/airlock/airlock
+services/spawner/spawner
 services/session-manager/session-manager
 services/ai-explainer/ai-explainer
 

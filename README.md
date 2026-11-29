@@ -96,7 +96,7 @@ Entropy runs arbitrary root commands from anonymous users, so every sandbox is t
 flowchart LR
     ui["frontend<br/>React · Vite · Xterm.js<br/>React Three Fiber"] -- "WebSocket" --> sm
     kc["Keycloak<br/>OIDC"] -. "JWT" .-> sm
-    sm["session manager<br/>Go · auth · lifecycle<br/>persistence · /metrics"] --> al["airlock<br/>isolated spawn · streaming exec<br/>timeouts · save and load"]
+    sm["session manager<br/>Go · auth · lifecycle<br/>persistence · /metrics"] --> al["spawner<br/>isolated spawn · streaming exec<br/>timeouts · save and load"]
     sm --> ai["AI explainer<br/>Ollama streaming · cache<br/>rate limit · circuit breaker"]
     ebpf["eBPF monitor<br/>kernel probes"] --> sm
     sm --> pg[("Postgres")]
@@ -108,7 +108,7 @@ flowchart LR
 | Service | Responsibility |
 |---|---|
 | **Session manager** | HTTP and WebSocket gateway, OIDC JWT validation, session lifecycle, persistence, Prometheus metrics |
-| **Airlock** | Isolated Docker spawn, streaming exec, timeout signalling, statistics, image save and load |
+| **Spawner** | Isolated Docker spawn, streaming exec, timeout signalling, statistics, image save and load |
 | **AI explainer** | Streaming explanations from a local Ollama model, with caching, rate limiting, a circuit breaker, and deterministic fallbacks when the model is unavailable |
 | **eBPF monitor** | Real kernel probes on Linux, and a local simulator emitting the identical event shape everywhere else |
 
@@ -181,7 +181,7 @@ Built in staged changes, one roadmap stage at a time. **P14** is complete locall
 <br>
 
 ```
-services/     session-manager · airlock · ai-explainer · ebpf-monitor
+services/     session-manager · spawner · ai-explainer · ebpf-monitor
 pkg/          shared contracts, clients, persistence, auth, resilience
 frontend/     React + Vite
 docs/         requirements, design, architecture, operations, decisions

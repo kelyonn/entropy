@@ -76,10 +76,10 @@ services:
     command: ["true"]
     restart: "no"
 
-  airlock:
+  spawner:
     build:
       context: .
-      dockerfile: Dockerfile.airlock
+      dockerfile: Dockerfile.spawner
     environment:
       - REDIS_URL=redis://redis:6379
       - PORT=8081
@@ -130,7 +130,7 @@ services:
     environment:
       - REDIS_URL=redis://redis:6379
       - PORT=8080
-      - AIRLOCK_URL=http://airlock:8081
+      - SPAWNER_URL=http://spawner:8081
       - AI_EXPLAINER_URL=http://ai-explainer:8082
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-}
       - MAX_SESSIONS=${MAX_SESSIONS:-100}
@@ -157,7 +157,7 @@ services:
         condition: service_healthy
       minio-init:
         condition: service_completed_successfully
-      airlock:
+      spawner:
         condition: service_healthy
       ai-explainer:
         condition: service_healthy

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/entropy/services/airlock/internal/server"
+	"github.com/entropy/services/spawner/internal/server"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
@@ -25,7 +25,7 @@ func main() {
 		port = "8081"
 	}
 	srv := server.New(rdb, logger)
-	logger.Info("Airlock starting", zap.String("port", port))
+	logger.Info("Spawner starting", zap.String("port", port))
 	log.Fatal(http.ListenAndServe(":"+port, srv.Routes()))
 }
 
@@ -37,6 +37,6 @@ func redisAddr() string {
 		}
 		return opts.Addr
 	}
-	// Default matches Compose service name (Airlock is Compose-only by default).
+	// Default matches Compose service name (Spawner is Compose-only by default).
 	return "redis:6379"
 }

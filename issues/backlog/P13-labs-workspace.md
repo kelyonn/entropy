@@ -12,13 +12,13 @@ terminal that behaves like a shell; live telemetry that shows limits being hit.
 ## Checklist
 - [x] `services/session-manager/labs`: catalog of 7 incidents + 4 demos, check
       prelude, progress store (Redis, best run per learner)
-- [x] Incidents verified in Docker under Airlock limits
+- [x] Incidents verified in Docker under Spawner limits
       (`ENTROPY_LAB_SMOKE=1 go test ./labs/ -run Docker`)
 - [x] WS `lab` actions: start, check, hint, abandon; auto-check after each command
 - [x] `GET /api/labs?session_id=` catalog + progress
 - [x] Shell state: cwd and exported variables persist (`/root/.entropy/rc`)
-- [x] Ctrl+C: WS `interrupt` -> Airlock `/internal/kill` (process group SIGINT, TERM fallback)
-- [x] Airlock: job-control process groups, bash control scripts, PID + memory bytes in stats,
+- [x] Ctrl+C: WS `interrupt` -> Spawner `/internal/kill` (process group SIGINT, TERM fallback)
+- [x] Spawner: job-control process groups, bash control scripts, PID + memory bytes in stats,
       CPU from a two-sample read, optional `SANDBOX_IMAGE` with ubuntu fallback
 - [x] Crash vs ordinary failure: only signals/timeouts auto-explain; others on request
 - [x] AI requests carry lab context (`ExplainRequest.Context`)

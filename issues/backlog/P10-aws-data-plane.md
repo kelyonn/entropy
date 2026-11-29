@@ -9,7 +9,7 @@ Docker Compose on a free Linux VM: Postgres, Redis, MinIO, plus the PRD services
 and the remaining free dependencies (Keycloak, Ollama, OSS observability).
 
 ## Checklist
-- [x] Local Compose stack boots (Session Manager, Airlock, AI Explainer, eBPF, Postgres, Redis, MinIO)
+- [x] Local Compose stack boots (Session Manager, Spawner, AI Explainer, eBPF, Postgres, Redis, MinIO)
 - [x] Compose includes Keycloak + Ollama
 - [x] OSS observability stack (Prometheus/Grafana/Loki) is reachable locally
 - [x] Snapshot persistence and restore verified on local Compose MinIO

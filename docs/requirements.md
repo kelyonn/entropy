@@ -46,7 +46,7 @@ Entropy addresses these gaps by providing an isolated sandbox where developers c
 
 - **Entropy_System**: The complete Chaos Engineering Sandbox platform
 - **Session**: An isolated container instance with associated WebSocket connection and unique identifier
-- **Airlock_Core**: Backend command execution engine that runs user commands inside containers
+- **Spawner_Core**: Backend command execution engine that runs user commands inside containers
 - **eBPF_Monitor**: Extended Berkeley Packet Filter tracing system for kernel-level observability
 - **AI_Explainer**: LLM-powered service that generates root cause analysis (default: Ollama)
 - **Snapshot**: Saved container filesystem state stored in S3-compatible storage (MinIO locally) for later restoration
@@ -127,13 +127,13 @@ Entropy addresses these gaps by providing an isolated sandbox where developers c
 
 #### Acceptance Criteria
 
-1. WHEN a command is received, THE Airlock_Core SHALL execute it inside the isolated container using Go's exec.Command
-2. THE Airlock_Core SHALL attach stdin, stdout, and stderr pipes to capture all command output
-3. THE Airlock_Core SHALL enforce a 30-second timeout for all command executions
-4. WHEN a command exceeds the timeout, THE Airlock_Core SHALL send SIGTERM followed by SIGKILL after 5 seconds
-5. WHEN a command completes, THE Airlock_Core SHALL capture and return the exit code, stdout, and stderr
-6. THE Airlock_Core SHALL prevent container escape attempts by enforcing strict namespace isolation
-7. THE Airlock_Core SHALL deny access to host filesystem paths outside the container
+1. WHEN a command is received, THE Spawner_Core SHALL execute it inside the isolated container using Go's exec.Command
+2. THE Spawner_Core SHALL attach stdin, stdout, and stderr pipes to capture all command output
+3. THE Spawner_Core SHALL enforce a 30-second timeout for all command executions
+4. WHEN a command exceeds the timeout, THE Spawner_Core SHALL send SIGTERM followed by SIGKILL after 5 seconds
+5. WHEN a command completes, THE Spawner_Core SHALL capture and return the exit code, stdout, and stderr
+6. THE Spawner_Core SHALL prevent container escape attempts by enforcing strict namespace isolation
+7. THE Spawner_Core SHALL deny access to host filesystem paths outside the container
 
 ### Requirement 7: eBPF-Based Observability and Failure Detection
 
@@ -174,7 +174,7 @@ Entropy addresses these gaps by providing an isolated sandbox where developers c
 
 1. THE Entropy_System SHALL provide predefined scenarios including high CPU spike, fork bomb, OOM kill, and kernel panic
 2. WHEN a user selects a scenario, THE Entropy_System SHALL display pre-context explanation of expected behavior
-3. WHEN a scenario executes, THE Airlock_Core SHALL inject scripted commands automatically
+3. WHEN a scenario executes, THE Spawner_Core SHALL inject scripted commands automatically
 4. WHILE a scenario runs, THE Entropy_System SHALL display real-time CPU and RAM usage overlays
 5. WHEN a scenario completes, THE AI_Explainer SHALL provide post-execution analysis
 6. THE Entropy_System SHALL allow users to interrupt scenarios at any time

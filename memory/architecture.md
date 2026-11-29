@@ -6,7 +6,7 @@ Keep this current as the system evolves. For the full target design see
 ## Runtime shape (current)
 - Session Manager: public HTTP/WebSocket gateway, lifecycle, persistence,
   Prometheus `/metrics`, and orchestration clients.
-- Airlock: internal Docker Engine API boundary for sandbox spawn, streaming
+- Spawner: internal Docker Engine API boundary for sandbox spawn, streaming
   exec, timeout signaling, statistics, snapshots, and graceful stop.
 - AI Explainer: Ollama streaming (default) with rate limits, cache, circuit
   breaker, and teaching fallbacks.
@@ -20,12 +20,12 @@ Keep this current as the system evolves. For the full target design see
 - MinIO (S3-compatible): signed gzip snapshot storage with 30-day lifecycle.
 - Keycloak: OIDC realm/client for signed-in learners; guest remains available.
 - Observability: Prometheus, Grafana, Loki, Promtail.
-- Docker: one constrained Ubuntu container per session, owned by Airlock.
+- Docker: one constrained Ubuntu container per session, owned by Spawner.
 
 ## Service modules
 - `services/session-manager`: public routes, OIDC JWT verification (`pkg/auth`),
   session queue/sweeper, WebSocket protocol, restore, PostgreSQL, MinIO, metrics.
-- `services/airlock`: Docker-only internal APIs and command execution.
+- `services/spawner`: Docker-only internal APIs and command execution.
 - `services/ai-explainer`: Ollama SSE and deterministic fallbacks.
 - `services/ebpf-monitor`: generated BPF object, Linux attachments, resolver,
   deduplication, circular buffers, and simulator.

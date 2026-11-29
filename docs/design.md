@@ -9,7 +9,7 @@ observability, and public hosting wiring (`docs/your-actions.md`).
 
 What runs locally today:
 
-- Services: Session Manager, Airlock, AI Explainer, eBPF Monitor (simulator by
+- Services: Session Manager, Spawner, AI Explainer, eBPF Monitor (simulator by
   default on macOS; Linux BPF image builds for real probes).
 - Persistence: PostgreSQL for sessions/commands/events; Redis for lifecycle and
   metrics; MinIO for gzip snapshots with 30-day lifecycle.
@@ -67,7 +67,7 @@ Entropy follows a layered architecture with clear separation between presentatio
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Backend Core (Go Services)                    │
 │  ┌──────────────────┐  ┌──────────────────┐  ┌──────────────┐ │
-│  │ Session Manager  │  │  Airlock Core    │  │ AI Explainer │ │
+│  │ Session Manager  │  │  Spawner Core    │  │ AI Explainer │ │
 │  │ (Lifecycle)      │  │  (Exec Engine)   │  │ (Bedrock)    │ │
 │  └──────────────────┘  └──────────────────┘  └──────────────┘ │
 │                 Single VM deployment (Docker Compose)          │
@@ -270,7 +270,7 @@ type SessionRegistry struct {
 - Waits 5 seconds then sends SIGKILL if still running
 - Removes session from registry and updates PostgreSQL
 
-#### Airlock Core Service
+#### Spawner Core Service
 
 **Responsibilities**:
 - Execute commands inside isolated containers
@@ -282,7 +282,7 @@ type SessionRegistry struct {
 **Command Execution Implementation**:
 
 ```go
-func (a *Airlock) ExecuteCommand(ctx context.Context, sessionID, command string) error {
+func (a *Spawner) ExecuteCommand(ctx context.Context, sessionID, command string) error {
     // Create context with 30-second timeout
     execCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
     defer cancel()
@@ -741,7 +741,7 @@ func (m *EBPFMonitor) readEvents(ctx context.Context) {
 AI Explainer runs as a separate microservice to isolate Bedrock API failures from core command execution.
 
 **Request Flow**:
-1. Airlock Core or eBPF Monitor detects failure condition
+1. Spawner Core or eBPF Monitor detects failure condition
 2. Construct `ExplanationRequest` with context data
 3. Send request to AI Explainer via internal HTTP API
 4. AI Explainer validates request and checks cache
@@ -1157,7 +1157,7 @@ frontend:
 
 **Log Groups**:
 - `/aws/eks/entropy/session-manager`
-- `/aws/eks/entropy/airlock-core`
+- `/aws/eks/entropy/spawner-core`
 - `/aws/eks/entropy/ai-explainer`
 - Retention: 30 days
 - Insights queries: enabled for log analysis
@@ -1178,13 +1178,13 @@ frontend:
 2. WebSocket message arrives at Session Manager
    ├─ Session Manager: Validate session ID exists
    ├─ Session Manager: Update last_activity timestamp in PostgreSQL
-   ├─ Session Manager: Forward to Airlock Core via internal HTTP
+   ├─ Session Manager: Forward to Spawner Core via internal HTTP
    └─ Latency: 5-10ms
 
-3. Airlock Core receives command
-   ├─ Airlock Core: Create Docker exec instance
-   ├─ Airlock Core: Attach stdout/stderr pipes
-   ├─ Airlock Core: Start command execution with 30s timeout
+3. Spawner Core receives command
+   ├─ Spawner Core: Create Docker exec instance
+   ├─ Spawner Core: Attach stdout/stderr pipes
+   ├─ Spawner Core: Start command execution with 30s timeout
    └─ Latency: 20-30ms
 
 4. Command executes inside container
@@ -1195,8 +1195,8 @@ frontend:
 
 5. Command completes or crashes
    ├─ Container: Process exits with code (0 or non-zero)
-   ├─ Airlock Core: Capture exit code from exec inspect
-   ├─ Airlock Core: Send output message via WebSocket
+   ├─ Spawner Core: Capture exit code from exec inspect
+   ├─ Spawner Core: Send output message via WebSocket
    └─ Latency: 10-20ms
 
 6. Frontend receives output
@@ -1205,7 +1205,7 @@ frontend:
    └─ Latency: 5-10ms
 
 7. If exit code non-zero, trigger AI explanation
-   ├─ Airlock Core: Send ExplanationRequest to AI Explainer
+   ├─ Spawner Core: Send ExplanationRequest to AI Explainer
    ├─ AI Explainer: Check Redis cache for explanation
    ├─ AI Explainer: If miss, invoke Bedrock streaming API
    └─ Latency: 200-500ms (first token)
@@ -1237,7 +1237,7 @@ sequenceDiagram
     participant User
     participant Frontend
     participant SessionMgr as Session Manager
-    participant Airlock as Airlock Core
+    participant Spawner as Spawner Core
     participant Container
     participant eBPF as eBPF Monitor
     participant AI as AI Explainer
@@ -1245,16 +1245,16 @@ sequenceDiagram
     
     User->>Frontend: Type "rm -rf /" + Enter
     Frontend->>SessionMgr: WS: command message
-    SessionMgr->>Airlock: HTTP: execute command
-    Airlock->>Container: Docker exec: rm -rf /
+    SessionMgr->>Spawner: HTTP: execute command
+    Spawner->>Container: Docker exec: rm -rf /
     Container->>Container: Execute command
     Container->>eBPF: Kernel events (unlink syscalls)
-    Container->>Airlock: Exit code 1
-    Airlock->>SessionMgr: Command output + exit code
+    Container->>Spawner: Exit code 1
+    Spawner->>SessionMgr: Command output + exit code
     SessionMgr->>Frontend: WS: output message
     Frontend->>User: Display output in terminal
     
-    Airlock->>AI: HTTP: ExplanationRequest
+    Spawner->>AI: HTTP: ExplanationRequest
     AI->>AI: Check Redis cache
     AI->>Bedrock: InvokeModelWithResponseStream
     Bedrock-->>AI: Stream tokens
@@ -1278,7 +1278,7 @@ sequenceDiagram
 **Explanation Generation Flow**:
 
 ```
-1. Failure detected by Airlock Core or eBPF Monitor
+1. Failure detected by Spawner Core or eBPF Monitor
    ├─ Construct ExplanationRequest with context
    ├─ Context includes: command, exit code, stdout, stderr, eBPF events
    └─ Send HTTP POST to AI Explainer service
@@ -2179,10 +2179,10 @@ ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 defer cancel()
 
 // Execute command with timeout context
-err := airlock.ExecuteCommand(ctx, sessionID, command)
+err := spawner.ExecuteCommand(ctx, sessionID, command)
 if errors.Is(err, context.DeadlineExceeded) {
     // Send SIGTERM, wait 5s, then SIGKILL
-    airlock.KillCommand(sessionID)
+    spawner.KillCommand(sessionID)
     return fmt.Errorf("command timeout after 30s")
 }
 ```

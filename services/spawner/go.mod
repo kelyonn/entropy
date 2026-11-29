@@ -1,4 +1,4 @@
-module github.com/entropy/services/airlock
+module github.com/entropy/services/spawner
 
 go 1.26
 

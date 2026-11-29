@@ -78,7 +78,7 @@ resource "aws_cloudwatch_metric_alarm" "ai_latency" {
 }
 
 resource "aws_cloudwatch_log_group" "service" {
-  for_each = toset(["application", "session-manager", "airlock", "ai-explainer", "ebpf-monitor"])
+  for_each = toset(["application", "session-manager", "spawner", "ai-explainer", "ebpf-monitor"])
 
   name              = "/aws/eks/${var.project}/${each.value}"
   retention_in_days = 30

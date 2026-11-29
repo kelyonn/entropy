@@ -65,7 +65,7 @@ curl -sS "http://127.0.0.1:3100/loki/api/v1/query_range?query=%7Bservice%3D%22se
 
 ## Health endpoints
 
-Session Manager, Airlock, AI Explainer, and eBPF Monitor expose `GET /health`.
+Session Manager, Spawner, AI Explainer, and eBPF Monitor expose `GET /health`.
 
 ## Alert smoke
 

@@ -12,7 +12,7 @@ process view, assessment modes, and validated generated labs.
 - [x] Isolation: SANDBOX_RUNTIME (auto prefers gVisor, named runtime fails closed);
       caps reduced to CHOWN, SETUID, SETGID; ulimits; WebSocket Origin allowlist
 - [ ] Run `ENTROPY_LAB_RUNTIME=runsc` lab validation on the VM (gVisor unavailable here)
-- [x] Interactive PTY terminal (Airlock /internal/pty, Session Manager /ws/pty) with
+- [x] Interactive PTY terminal (Spawner /internal/pty, Session Manager /ws/pty) with
       OSC 633 shell integration keeping exit codes, explanations, objectives, timeline
 - [x] CI: go vet + race tests, frontend build, lab Docker validation, Playwright e2e
 - [x] Production stack (proxy, app, db, load generator) and 4 SLO-judged incidents

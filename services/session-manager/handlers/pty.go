@@ -156,10 +156,10 @@ func (c *conn) onShellEvent(b *ptyBridge, ev shellEvent) {
 	}
 }
 
-func airlockPTYURL(containerID string, cols, rows string) string {
-	base := os.Getenv("AIRLOCK_URL")
+func spawnerPTYURL(containerID string, cols, rows string) string {
+	base := os.Getenv("SPAWNER_URL")
 	if base == "" {
-		base = "http://airlock:8081"
+		base = "http://spawner:8081"
 	}
 	u, err := url.Parse(base)
 	if err != nil {
@@ -193,7 +193,7 @@ func (h *WebSocketHandler) HandlePTY(w http.ResponseWriter, r *http.Request) {
 	}
 
 	upstream, _, err := websocket.DefaultDialer.Dial(
-		airlockPTYURL(c.containerID, r.URL.Query().Get("cols"), r.URL.Query().Get("rows")), nil)
+		spawnerPTYURL(c.containerID, r.URL.Query().Get("cols"), r.URL.Query().Get("rows")), nil)
 	if err != nil {
 		h.logger.Warn("pty dial failed", zap.Error(err), zap.String("session_id", sessionID))
 		http.Error(w, "interactive terminal unavailable", http.StatusBadGateway)

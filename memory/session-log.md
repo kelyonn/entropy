@@ -47,10 +47,10 @@ Append-only. Newest entries at the bottom. One block per working session.
 
 ## 2026-07-17 — Full PRD delivery P0-P12
 - P0: Rewrote STATUS/ROADMAP/architecture; added P00-P12 backlog issues.
-- P1: Extracted pkg/ (ws, airlock, ai, ebpf, db, resilience).
-- P2: Split services/session-manager, airlock, ai-explainer; Compose multi-service.
-- P3: Airlock SIGTERM/SIGKILL timeout, spawn 3x retry, StopGraceful.
-- P4: Postgres finalize/commands/kernel/ai; gzip snapshots via Airlock; restore + replay.
+- P1: Extracted pkg/ (ws, spawner, ai, ebpf, db, resilience).
+- P2: Split services/session-manager, spawner, ai-explainer; Compose multi-service.
+- P3: Spawner SIGTERM/SIGKILL timeout, spawn 3x retry, StopGraceful.
+- P4: Postgres finalize/commands/kernel/ai; gzip snapshots via Spawner; restore + replay.
 - P5: Session queue with wait estimate; session_summary WS + modal.
 - P6: Event viz (OOM shake, panic explosion); scenario modal; AI history + code blocks.
 - P7: ebpf-monitor service + macOS simulator.
@@ -111,9 +111,9 @@ Append-only. Newest entries at the bottom. One block per working session.
   (runaway CPU with supervisor, deleted-but-open log, PID exhaustion, zombies,
   permissions, memory leak, port conflict) and 4 demos. Objectives auto-check
   after every command; hints, debriefs, Redis progress, `/api/labs`.
-- Verified every incident in Docker under Airlock limits with reference fixes.
+- Verified every incident in Docker under Spawner limits with reference fixes.
 - Shell state (cwd, exports) persists via `/root/.entropy/rc`; Ctrl+C now works.
-  Found and fixed: background jobs ignored SIGINT, and Airlock's `/bin/sh` kill
+  Found and fixed: background jobs ignored SIGINT, and Spawner's `/bin/sh` kill
   rejected `--`, so timeout kills never reached the process.
 - Stats now report PIDs and use a two-sample CPU read (one-shot read was always 0).
 - Frontend rebuilt around the lab loop; fixed dropped output chunks from batched state.
@@ -129,7 +129,7 @@ Append-only. Newest entries at the bottom. One block per working session.
 ## 2026-11-05 — P14 platform depth
 - Isolation: SANDBOX_RUNTIME (gVisor preferred, fail closed when named), dropped DAC_OVERRIDE,
   ulimits, WebSocket Origin allowlist. gVisor itself could not be run in this environment.
-- Interactive PTY terminal via Airlock /internal/pty and Session Manager /ws/pty; OSC 633 shell
+- Interactive PTY terminal via Spawner /internal/pty and Session Manager /ws/pty; OSC 633 shell
   integration keeps exit codes, explanations, objectives, and timeline. Demos run in the PTY.
 - CI workflow (Go, frontend, lab Docker validation, Playwright) green on GitHub.
 - Production stack (Python proxy/app/db/loadgen + stackctl) and 4 SLO incidents; sandbox

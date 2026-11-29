@@ -65,7 +65,7 @@ docker compose logs ebpf-monitor --tail 50
 # look for: eBPF probes attached
 ```
 
-3. Guest session + a crashing command in the UI (or Airlock exec). Confirm a
+3. Guest session + a crashing command in the UI (or Spawner exec). Confirm a
    kernel / failure event reaches the viz and appears in AI context.
 
 4. Simulator endpoint must be off when real probes are on:

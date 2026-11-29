@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/entropy/pkg/airlock"
-	"github.com/entropy/services/airlock/container"
+	"github.com/entropy/pkg/spawner"
+	"github.com/entropy/services/spawner/container"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
@@ -47,7 +47,7 @@ func (s *Server) Routes() http.Handler {
 }
 
 func (s *Server) handleSpawn(w http.ResponseWriter, r *http.Request) {
-	var req airlock.SpawnRequest
+	var req spawner.SpawnRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -57,11 +57,11 @@ func (s *Server) handleSpawn(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	json.NewEncoder(w).Encode(airlock.SpawnResponse{ContainerID: id})
+	json.NewEncoder(w).Encode(spawner.SpawnResponse{ContainerID: id})
 }
 
 func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
-	var req airlock.ExecRequest
+	var req spawner.ExecRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -81,7 +81,7 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 	}()
 	enc := json.NewEncoder(w)
 	for c := range ch {
-		chunk := airlock.ExecChunk{
+		chunk := spawner.ExecChunk{
 			Stdout: c.Stdout, Stderr: c.Stderr,
 			Completed: c.Completed, ExitCode: c.ExitCode,
 		}
@@ -96,7 +96,7 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
-	var req airlock.StatsRequest
+	var req spawner.StatsRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -106,14 +106,14 @@ func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	json.NewEncoder(w).Encode(airlock.StatsResponse{
+	json.NewEncoder(w).Encode(spawner.StatsResponse{
 		CPU: int(st.CPUPct), Memory: int(st.MemPct), Pids: st.Pids,
 		MemoryBytes: st.MemBytes, MemoryLimit: st.MemLimit,
 	})
 }
 
 func (s *Server) handleKill(w http.ResponseWriter, r *http.Request) {
-	var req airlock.KillRequest
+	var req spawner.KillRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -137,7 +137,7 @@ func (s *Server) handleKill(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {
-	var req airlock.StopRequest
+	var req spawner.StopRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -154,7 +154,7 @@ func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleCommit(w http.ResponseWriter, r *http.Request) {
-	var req airlock.CommitRequest
+	var req spawner.CommitRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -164,11 +164,11 @@ func (s *Server) handleCommit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	json.NewEncoder(w).Encode(airlock.CommitResponse{Tag: tag})
+	json.NewEncoder(w).Encode(spawner.CommitResponse{Tag: tag})
 }
 
 func (s *Server) handleSaveImage(w http.ResponseWriter, r *http.Request) {
-	var req airlock.SaveImageRequest
+	var req spawner.SaveImageRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -183,7 +183,7 @@ func (s *Server) handleSaveImage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleLoadImage(w http.ResponseWriter, r *http.Request) {
-	var req airlock.LoadImageRequest
+	var req spawner.LoadImageRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return

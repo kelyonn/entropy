@@ -69,7 +69,7 @@ sleep 0.5; /opt/web/serve; sleep 0.5`,
 }
 
 // TestIncidentLabsInDocker validates every incident (built-in and
-// community) in a container with Airlock's limits: broken after setup, fixed
+// community) in a container with Spawner's limits: broken after setup, fixed
 // by the reference fix. Enable with ENTROPY_LAB_SMOKE=1.
 func TestIncidentLabsInDocker(t *testing.T) {
 	if os.Getenv("ENTROPY_LAB_SMOKE") != "1" {

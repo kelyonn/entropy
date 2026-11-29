@@ -10,7 +10,7 @@ Extract `pkg/` WS envelope, internal HTTP APIs, DB helpers. Services consume
 
 ## Checklist
 - [x] `pkg/ws/envelope.go` — command, output, visualization, ai_stream, heartbeat, scenario, session_summary
-- [x] `pkg/airlock/client.go` — POST /internal/exec (NDJSON), POST /internal/kill
+- [x] `pkg/spawner/client.go` — POST /internal/exec (NDJSON), POST /internal/kill
 - [x] `pkg/ai/client.go` — POST /internal/explain (SSE)
 - [x] `pkg/ebpf/events.go` — kernel event types + ingest payload
 - [x] `pkg/db/store.go` — shared Postgres helpers
@@ -18,4 +18,4 @@ Extract `pkg/` WS envelope, internal HTTP APIs, DB helpers. Services consume
 
 ## Exit criteria
 - [x] `pkg/` builds
-- [x] Demo loop works via Session Manager + Airlock (Compose)
+- [x] Demo loop works via Session Manager + Spawner (Compose)

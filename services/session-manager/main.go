@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/entropy/pkg/airlock"
+	"github.com/entropy/pkg/spawner"
 	"github.com/entropy/pkg/db"
 	"github.com/entropy/services/session-manager/handlers"
 	"github.com/entropy/services/session-manager/metrics"
@@ -40,17 +40,17 @@ func main() {
 	}
 	storageClient := storage.New(logger)
 
-	airURL := os.Getenv("AIRLOCK_URL")
+	airURL := os.Getenv("SPAWNER_URL")
 	if airURL == "" {
-		airURL = "http://airlock:8081"
+		airURL = "http://spawner:8081"
 	}
-	airClient := airlock.NewClient(airURL)
+	airClient := spawner.NewClient(airURL)
 
 	manager := session.NewManager(rdb, logger)
 	wsHandler := handlers.NewWebSocketHandler(rdb, logger, manager, store)
 	manager.SetTerminateHook(func(c context.Context, s session.Session, reason string) {
 		wsHandler.NotifyTermination(s.ID, reason)
-		_ = airClient.Stop(c, airlock.StopRequest{
+		_ = airClient.Stop(c, spawner.StopRequest{
 			SessionID: s.ID, ContainerID: s.ContainerID, GraceSec: 5,
 		})
 	})

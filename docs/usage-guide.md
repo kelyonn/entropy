@@ -41,7 +41,7 @@ docker compose ps
 curl -s http://127.0.0.1:3000/health
 ```
 
-`docker compose ps` should list `session-manager`, `airlock`, `ai-explainer`,
+`docker compose ps` should list `session-manager`, `spawner`, `ai-explainer`,
 and `ebpf-monitor` as `healthy`.
 
 ### AI explanations
@@ -317,7 +317,7 @@ Manager. Leave out the `VITE_OIDC_*` variables to run guest-only.
 | Start page shows "Checking sign-in..." for several seconds | Keycloak is still starting (about 20 seconds after `up`). The page falls back to guest mode after 6 seconds. |
 | "All sandboxes are busy" | `MAX_SESSIONS` is reached; you are queued and the page retries. |
 | AI panel shows short prepared text | The Ollama model is not pulled yet. Run `docker compose exec ollama ollama pull llama3`. |
-| Terminal says "using line mode" | The interactive terminal could not connect. Line mode still runs commands. Reload to retry; check `docker compose logs airlock`. |
+| Terminal says "using line mode" | The interactive terminal could not connect. Line mode still runs commands. Reload to retry; check `docker compose logs spawner`. |
 | Sandbox ended unexpectedly | Sandboxes end after five idle minutes, one hour in total, or a few seconds after the tab closes. |
 | Snapshot fails | Check `docker compose ps minio minio-init`; `minio-init` must have exited successfully. |
 | Keycloak users disappeared | Keycloak has no persistent volume locally, so accounts created through **Create an account** reset when the container is recreated. The test account is re-imported each time. |

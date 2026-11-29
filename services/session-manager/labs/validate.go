@@ -98,7 +98,7 @@ func lastNonEmpty(s string) string {
 }
 
 // DockerRunner runs a sandbox with the Docker CLI using the same limits as
-// Airlock. It backs the smoke test, labctl, and CI.
+// Spawner. It backs the smoke test, labctl, and CI.
 type DockerRunner struct {
 	id string
 }

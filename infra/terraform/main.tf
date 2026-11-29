@@ -116,7 +116,7 @@ module "secrets" {
 module "ecr" {
   source   = "./modules/ecr"
   project  = var.project
-  services = ["session-manager", "airlock", "ai-explainer", "ebpf-monitor"]
+  services = ["session-manager", "spawner", "ai-explainer", "ebpf-monitor"]
 }
 
 module "monitoring" {

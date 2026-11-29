@@ -1,4 +1,4 @@
-package airlock
+package spawner
 
 type ExecRequest struct {
 	SessionID   string `json:"sessionId"`

@@ -70,8 +70,8 @@ spec:
                 secretKeyRef:
                   name: entropy-secrets
                   key: database_url
-            - name: AIRLOCK_URL
-              value: http://airlock:8081
+            - name: SPAWNER_URL
+              value: http://spawner:8081
             - name: AI_EXPLAINER_URL
               value: http://ai-explainer:8082
             - name: PORT
@@ -138,7 +138,7 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: airlock
+  name: spawner
   namespace: entropy
 spec:
   replicas: 2
@@ -149,11 +149,11 @@ spec:
       maxSurge: 1
   selector:
     matchLabels:
-      app: airlock
+      app: spawner
   template:
     metadata:
       labels:
-        app: airlock
+        app: spawner
     spec:
       terminationGracePeriodSeconds: 30
       affinity:
@@ -164,10 +164,10 @@ spec:
                 topologyKey: kubernetes.io/hostname
                 labelSelector:
                   matchLabels:
-                    app: airlock
+                    app: spawner
       containers:
-        - name: airlock
-          image: ${AIRLOCK_IMAGE}
+        - name: spawner
+          image: ${SPAWNER_IMAGE}
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -213,11 +213,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: airlock
+  name: spawner
   namespace: entropy
 spec:
   selector:
-    app: airlock
+    app: spawner
   ports:
     - name: http
       port: 8081
@@ -412,13 +412,13 @@ spec:
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: airlock
+  name: spawner
   namespace: entropy
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: airlock
+    name: spawner
   minReplicas: 2
   maxReplicas: 10
   behavior:
@@ -475,12 +475,12 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: airlock-ingress
+  name: spawner-ingress
   namespace: entropy
 spec:
   podSelector:
     matchLabels:
-      app: airlock
+      app: spawner
   policyTypes:
     - Ingress
   ingress:

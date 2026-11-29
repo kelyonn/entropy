@@ -3,7 +3,7 @@
 Date: 2026-07-22 (updated)
 
 Local environment: Docker Compose with PostgreSQL, Redis, MinIO, Keycloak,
-Ollama, Session Manager, Airlock, AI Explainer, eBPF (simulator on macOS;
+Ollama, Session Manager, Spawner, AI Explainer, eBPF (simulator on macOS;
 Linux probes via `docker-compose.linux.yml`), Prometheus, Grafana, Loki,
 Promtail, and frontend.
 

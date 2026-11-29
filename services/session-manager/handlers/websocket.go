@@ -12,7 +12,7 @@ import (
 	"time"
 
 	pkgai "github.com/entropy/pkg/ai"
-	"github.com/entropy/pkg/airlock"
+	"github.com/entropy/pkg/spawner"
 	"github.com/entropy/pkg/db"
 	pkgebpf "github.com/entropy/pkg/ebpf"
 	"github.com/entropy/pkg/ws"
@@ -44,7 +44,7 @@ type WebSocketHandler struct {
 	logger   *zap.Logger
 	manager  *session.Manager
 	store    *db.Store
-	airlock  *airlock.Client
+	spawner  *spawner.Client
 	aiClient *pkgai.Client
 	progress *labs.Progress
 	active   sync.Map
@@ -90,9 +90,9 @@ func (h *WebSocketHandler) NotifyKernelEvent(event pkgebpf.KernelEvent) {
 }
 
 func NewWebSocketHandler(rdb *redis.Client, logger *zap.Logger, manager *session.Manager, store *db.Store) *WebSocketHandler {
-	airURL := os.Getenv("AIRLOCK_URL")
+	airURL := os.Getenv("SPAWNER_URL")
 	if airURL == "" {
-		airURL = "http://airlock:8081"
+		airURL = "http://spawner:8081"
 	}
 	aiURL := os.Getenv("AI_EXPLAINER_URL")
 	if aiURL == "" {
@@ -103,7 +103,7 @@ func NewWebSocketHandler(rdb *redis.Client, logger *zap.Logger, manager *session
 		logger:   logger,
 		manager:  manager,
 		store:    store,
-		airlock:  airlock.NewClient(airURL),
+		spawner:  spawner.NewClient(airURL),
 		aiClient: pkgai.NewClient(aiURL),
 		progress: labs.NewProgress(rdb),
 	}
@@ -184,9 +184,9 @@ func (c *conn) notice(text string) {
 func (c *conn) execQuiet(ctx context.Context, script string) (string, int, error) {
 	var out strings.Builder
 	exitCode := -1
-	err := c.h.airlock.ExecStream(ctx, airlock.ExecRequest{
+	err := c.h.spawner.ExecStream(ctx, spawner.ExecRequest{
 		SessionID: c.sessionID, ContainerID: c.containerID, Command: script,
-	}, func(ch airlock.ExecChunk) error {
+	}, func(ch spawner.ExecChunk) error {
 		out.WriteString(ch.Stdout)
 		out.WriteString(ch.Stderr)
 		if ch.Completed {
@@ -206,7 +206,7 @@ func (c *conn) currentCwd() string {
 }
 
 func (c *conn) sendStats() {
-	stats, err := c.h.airlock.Stats(c.ctx, c.containerID)
+	stats, err := c.h.spawner.Stats(c.ctx, c.containerID)
 	if err != nil {
 		return
 	}
@@ -437,9 +437,9 @@ func (c *conn) runCommand(q queuedCommand) commandResult {
 	started := time.Now()
 	var stdout, stderr strings.Builder
 	exitCode := 0
-	err := h.airlock.ExecStream(c.ctx, airlock.ExecRequest{
+	err := h.spawner.ExecStream(c.ctx, spawner.ExecRequest{
 		SessionID: c.sessionID, ContainerID: c.containerID, Command: wrapUserCommand(cmd),
-	}, func(ch airlock.ExecChunk) error {
+	}, func(ch spawner.ExecChunk) error {
 		stdout.WriteString(ch.Stdout)
 		stderr.WriteString(ch.Stderr)
 		if !ch.Completed {
@@ -514,7 +514,7 @@ func (h *WebSocketHandler) Handle(w http.ResponseWriter, r *http.Request) {
 	}
 	h.manager.CancelDisconnect(sessionID)
 
-	containerID, err := h.airlock.Spawn(ctx, sessionID, existingContainerID, "")
+	containerID, err := h.spawner.Spawn(ctx, sessionID, existingContainerID, "")
 	if err != nil {
 		h.rdb.Incr(ctx, "metric:session_creation_failures")
 		h.logger.Error("Container spawn failed", zap.Error(err))
@@ -553,7 +553,7 @@ func (h *WebSocketHandler) Handle(w http.ResponseWriter, r *http.Request) {
 			persistSummary("connection lost", false)
 			_, _ = h.manager.MarkTerminating(context.Background(), sessionID)
 			_ = h.manager.MarkTerminated(context.Background(), sessionID)
-			_ = h.airlock.Stop(context.Background(), airlock.StopRequest{
+			_ = h.spawner.Stop(context.Background(), spawner.StopRequest{
 				SessionID: sessionID, ContainerID: containerID, GraceSec: 5,
 			})
 		})
@@ -726,7 +726,7 @@ func (h *WebSocketHandler) Handle(w http.ResponseWriter, r *http.Request) {
 		case ws.TypeInterrupt:
 			c.interrupted.Store(true)
 			go func() {
-				if err := h.airlock.Kill(ctx, airlock.KillRequest{ContainerID: containerID, Signal: "SIGINT"}); err != nil {
+				if err := h.spawner.Kill(ctx, spawner.KillRequest{ContainerID: containerID, Signal: "SIGINT"}); err != nil {
 					h.logger.Warn("interrupt failed", zap.Error(err))
 				}
 			}()

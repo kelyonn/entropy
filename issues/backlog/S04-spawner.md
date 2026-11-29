@@ -1,4 +1,4 @@
-# S04: Airlock execution
+# S04: Spawner execution
 
 Status: done
 Stage: S4

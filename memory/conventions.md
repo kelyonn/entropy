@@ -2,7 +2,7 @@
 
 ## Go layout
 - `services/session-manager/` — public HTTP/WS, auth, lifecycle, persistence, metrics
-- `services/airlock/` — Docker spawn, exec, stats, snapshot image ops
+- `services/spawner/` — Docker spawn, exec, stats, snapshot image ops
 - `services/ai-explainer/` — Bedrock stream, cache, rate limit, fallbacks
 - `services/ebpf-monitor/` — Linux probes + simulator
 - `pkg/` — shared WS, clients, DB, eBPF types, resilience

@@ -25,12 +25,12 @@ VM/tunnel inputs in `docs/your-actions.md`.
 
 ## P13 lab engine (verified locally 2026-11-05)
 - 7 incident labs (processes, storage, memory, permissions, networking) and 4 demos;
-  each incident is verified solvable in Docker under Airlock limits
+  each incident is verified solvable in Docker under Spawner limits
 - Objectives auto-check after every command; hints, debriefs, saved progress
 - Shell: `cd`/`export` persist, Ctrl+C interrupts the process group, typeahead,
   multi-line paste, interactive-program guidance
 - Telemetry: CPU, memory, and PID count with sparklines and a 3D gauge rack
-- Compose builds `entropy-sandbox:latest` (`Dockerfile.sandbox`); Airlock falls back to ubuntu:22.04
+- Compose builds `entropy-sandbox:latest` (`Dockerfile.sandbox`); Spawner falls back to ubuntu:22.04
 
 ## Sign-in and usage guide (verified locally 2026-11-18)
 - Keycloak sign-in works end to end in the browser: sign in, reload, sign out, create
