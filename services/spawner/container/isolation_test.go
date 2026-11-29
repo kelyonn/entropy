@@ -59,3 +59,17 @@ func TestIsolationApply(t *testing.T) {
 		t.Fatal("default masked paths must not be overridden")
 	}
 }
+
+func TestIsolationApplyPidsLimitPerRuntime(t *testing.T) {
+	for _, tc := range []struct {
+		runtime string
+		want    int64
+	}{{"runsc", gvisorPidsLimit}, {"", 100}} {
+		pids := int64(100)
+		hc := &container.HostConfig{Resources: container.Resources{PidsLimit: &pids}}
+		Isolation{Runtime: tc.runtime}.apply(hc)
+		if got := *hc.PidsLimit; got != tc.want {
+			t.Errorf("runtime %q: pids limit = %d, want %d", tc.runtime, got, tc.want)
+		}
+	}
+}

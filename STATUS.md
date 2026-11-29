@@ -1,7 +1,7 @@
 # STATUS
 
 current_stage: P14
-stage_state: local_complete (P12 still blocked_free_stack on operator inputs; gVisor validation pending on the VM)
+stage_state: local_complete (P12 still blocked_free_stack on operator inputs; gVisor and eBPF validated on Linux 6.12, see docs/isolation.md and docs/linux-ebpf.md)
 next_stage: P12 free-stack acceptance (operator VM + tunnel)
 branch: kalyan_dev
 delivery_target: free_vm

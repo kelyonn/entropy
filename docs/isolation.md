@@ -32,6 +32,51 @@ host compromise. On the VM:
 with a warning), `runsc` or another registered runtime (fail closed), `runc`
 (development only).
 
+## Validation, 2026-11-30
+
+gVisor `release-20261123.2` (`runsc`, downloaded from the official release
+bucket and checked against its SHA-512) was registered with a Docker daemon and
+run against a sandbox with Entropy's exact settings: `--network none`, every
+capability dropped except CHOWN, SETUID and SETGID, `no-new-privileges`, 256 MB
+of memory without swap and half a CPU. The daemon ran in Docker Desktop's Linux
+VM (kernel 6.12, arm64), inside a privileged Docker-in-Docker container.
+
+[`scripts/isolation/escape-check.sh`](../scripts/isolation/escape-check.sh) runs
+inside the sandbox and tries what a hostile root user would try:
+
+| Attempt | runc | runsc |
+|---|---|---|
+| Kernel is not the host's | n/a | gVisor Sentry (`4.19.0-gvisor`) |
+| Mount a filesystem | blocked | blocked |
+| Point `kernel.modprobe` at a file | blocked | blocked |
+| Change a kernel parameter | blocked | blocked |
+| Reach the internet or the host gateway | blocked | blocked |
+| Find a Docker socket | none | none |
+| Move into another cgroup | blocked | blocked |
+| Root reads another user's 0600 file | blocked | blocked |
+| Root changes the mode of a file it no longer owns | blocked | blocked |
+| `no_new_privs` set | yes | yes |
+| Host processes visible | none | none |
+| Start 150 processes with a limit of 100 | 98 started | see below |
+| Allocate 400 MB against 256 MB | killed (137) | sandbox ended (137) |
+
+Under gVisor the pids cgroup also counts the Sentry's own threads. With the
+runc limit of 100, learners got only a few dozen processes, and a burst near the
+limit ended the whole sandbox rather than failing one `fork`: it fails closed,
+but it would break labs that start many processes. The spawner therefore uses a
+limit of 512 under `runsc` and keeps 100 under runc; the memory limit still
+bounds a fork bomb.
+
+Re-run with:
+
+```bash
+docker run --rm --runtime=runsc --network none --cap-drop ALL \
+  --cap-add CHOWN --cap-add SETUID --cap-add SETGID \
+  --security-opt no-new-privileges:true -m 256m --memory-swap 256m \
+  --cpus 0.5 --pids-limit 512 \
+  -v "$PWD/scripts/isolation/escape-check.sh:/check.sh:ro" ubuntu:22.04 bash /check.sh
+```
+
 ## Known residual risk
 
 - Spawner and the eBPF monitor mount the Docker socket, which is equivalent to

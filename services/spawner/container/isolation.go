@@ -26,6 +26,9 @@ type Isolation struct {
 // so root inside the sandbox still honors mode bits on other users' files.
 var sandboxCaps = []string{"CHOWN", "SETUID", "SETGID"}
 
+// gvisorPidsLimit is the process limit used under gVisor; see apply.
+const gvisorPidsLimit = 512
+
 type runtimeLister interface {
 	Runtimes(ctx context.Context) (map[string]bool, error)
 }
@@ -69,6 +72,14 @@ func ResolveIsolation(ctx context.Context, l runtimeLister, logger *zap.Logger) 
 // MaskedPaths and ReadonlyPaths are left unset.
 func (i Isolation) apply(hc *container.HostConfig) {
 	hc.Runtime = i.Runtime
+	if i.Runtime == "runsc" && hc.PidsLimit != nil && *hc.PidsLimit < gvisorPidsLimit {
+		// Under gVisor the pids cgroup also counts the Sentry's own threads, so
+		// a limit of 100 leaves learners only a few dozen processes, and a burst
+		// near the limit ends the whole sandbox rather than failing one fork.
+		// The 256 MB memory limit still bounds a fork bomb.
+		limit := int64(gvisorPidsLimit)
+		hc.PidsLimit = &limit
+	}
 	hc.CapDrop = []string{"ALL"}
 	hc.CapAdd = append([]string(nil), sandboxCaps...)
 	hc.SecurityOpt = []string{"no-new-privileges:true"}
