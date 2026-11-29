@@ -32,6 +32,16 @@ VM/tunnel inputs in `docs/your-actions.md`.
 - Telemetry: CPU, memory, and PID count with sparklines and a 3D gauge rack
 - Compose builds `entropy-sandbox:latest` (`Dockerfile.sandbox`); Airlock falls back to ubuntu:22.04
 
+## Sign-in and usage guide (verified locally 2026-11-18)
+- Keycloak sign-in works end to end in the browser: sign in, reload, sign out, create
+  an account. A guest sandbox survives the sign-in redirect (3-minute hold via
+  `POST /api/session/hold`) and moves to the account.
+- Tokens persist per tab and refresh in the background; sessions start only after the
+  sign-in state is known. Server ignores client-supplied `X-User-Id`; accepts Keycloak `azp`.
+- Realm: redirect URIs for ports 3000/3002/5175, profile names on the test user, sign-up on.
+- `FRONTEND_PORT` overrides the app port. User guide: `docs/usage-guide.md`.
+- Go race tests, frontend build, and Playwright e2e (2/2) pass.
+
 ## Snapshot store (verified locally 2026-11-18)
 - Compose `minio` service now runs `rustfs/rustfs:1.0.6` (S3 API on 9000); the upstream MinIO
   images are no longer published. Save and restore verified end to end; volume is `s3data`.

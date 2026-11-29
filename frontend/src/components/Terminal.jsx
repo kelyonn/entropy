@@ -30,7 +30,10 @@ export default function Terminal({
   cwd,
   restoredHistory,
   ptyUrl,
+  ptyAuth,
 }) {
+  const ptyAuthRef = useRef(ptyAuth);
+  ptyAuthRef.current = ptyAuth;
   const hostRef = useRef(null);
   const termRef = useRef(null);
   const fitRef = useRef(null);
@@ -436,9 +439,18 @@ export default function Terminal({
       term.options.convertEol = m === 'line';
     };
 
-    const connect = () => {
+    const connect = async () => {
+      // Auth is resolved per attempt so reconnects use a fresh token.
+      let auth = '';
+      try {
+        auth = (await ptyAuthRef.current?.()) || '';
+      } catch {
+        auth = '';
+      }
+      if (closedByUs) return;
       const sep = ptyUrl.includes('?') ? '&' : '?';
-      const sock = new WebSocket(`${ptyUrl}${sep}cols=${term.cols}&rows=${term.rows}`);
+      const extra = auth ? `&${auth}` : '';
+      const sock = new WebSocket(`${ptyUrl}${sep}cols=${term.cols}&rows=${term.rows}${extra}`);
       sock.binaryType = 'arraybuffer';
       ptyRef.current = sock;
       let opened = false;

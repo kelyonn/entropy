@@ -26,3 +26,4 @@ services/ai-explainer/ai-explainer
 .e2e/
 frontend/test-results/
 frontend/playwright-report/
+*.pid

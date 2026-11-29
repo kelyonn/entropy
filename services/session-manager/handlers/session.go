@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/entropy/pkg/db"
 	"github.com/entropy/services/session-manager/session"
@@ -98,4 +99,36 @@ func (h *SessionHandler) List(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{"sessions": out})
+}
+
+// SignInHold is how long a sandbox survives a disconnect after the learner
+// leaves for the identity provider's sign-in page. A plain disconnect (closed
+// tab) still ends the session after the normal 5-second grace.
+const SignInHold = 3 * time.Minute
+
+// SignInHoldKey marks a session whose next disconnect is a sign-in redirect.
+func SignInHoldKey(sessionID string) string { return "signin_hold:" + sessionID }
+
+// Hold is called right before the browser redirects to sign in or register.
+func (h *SessionHandler) Hold(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	ctx := r.Context()
+	sessionID := r.URL.Query().Get("session_id")
+	s, err := h.manager.Get(ctx, sessionID)
+	if sessionID == "" || err != nil {
+		http.Error(w, "session not found", http.StatusNotFound)
+		return
+	}
+	if s.Status == session.StatusTerminating || s.Status == session.StatusTerminated {
+		http.Error(w, "session has ended", http.StatusGone)
+		return
+	}
+	if err := h.rdb.Set(ctx, SignInHoldKey(sessionID), "1", SignInHold).Err(); err != nil {
+		http.Error(w, "could not hold session", http.StatusServiceUnavailable)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

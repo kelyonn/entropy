@@ -34,6 +34,9 @@ type oidcClaims struct {
 	jwt.RegisteredClaims
 	PreferredUsername string `json:"preferred_username,omitempty"`
 	Email             string `json:"email,omitempty"`
+	// AuthorizedParty is the client the token was issued to. Keycloak access
+	// tokens carry the client here and use "account" as the audience.
+	AuthorizedParty string `json:"azp,omitempty"`
 }
 
 func NewOIDCValidator(issuer, jwksURL, clientID string) *OIDCValidator {
@@ -41,12 +44,12 @@ func NewOIDCValidator(issuer, jwksURL, clientID string) *OIDCValidator {
 	issuer = strings.TrimRight(issuer, "/")
 
 	return &OIDCValidator{
-		issuer:      issuer,
-		jwksURL:     strings.TrimSpace(jwksURL),
-		clientID:    strings.TrimSpace(clientID),
-		httpClient:  &http.Client{Timeout: 5 * time.Second},
-		keys:        map[string]*rsa.PublicKey{},
-		loadedAt:    time.Time{},
+		issuer:     issuer,
+		jwksURL:    strings.TrimSpace(jwksURL),
+		clientID:   strings.TrimSpace(clientID),
+		httpClient: &http.Client{Timeout: 5 * time.Second},
+		keys:       map[string]*rsa.PublicKey{},
+		loadedAt:   time.Time{},
 	}
 }
 
@@ -71,8 +74,8 @@ func (v *OIDCValidator) Verify(ctx context.Context, rawToken string) (string, er
 		return "", fmt.Errorf("verify JWT: %w", err)
 	}
 
-	if v.clientID != "" && len(claims.Audience) > 0 {
-		matched := false
+	if v.clientID != "" && (len(claims.Audience) > 0 || claims.AuthorizedParty != "") {
+		matched := claims.AuthorizedParty == v.clientID
 		for _, aud := range claims.Audience {
 			if aud == v.clientID {
 				matched = true
@@ -203,4 +206,3 @@ func (v *OIDCValidator) refresh(ctx context.Context) error {
 	v.mu.Unlock()
 	return nil
 }
-

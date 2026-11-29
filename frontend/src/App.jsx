@@ -11,7 +11,7 @@ import AuthModal from './components/AuthModal';
 import SessionHistory from './components/SessionHistory';
 import Postmortem from './components/Postmortem';
 import { useWebSocket } from './hooks/useWebSocket';
-import { currentOIDCUser, signOutFromOIDC, oidcConfigured } from './auth';
+import { initAuth, onAuthChange, accessToken, signOutFromOIDC, oidcConfigured } from './auth';
 
 const API_URL = import.meta.env.VITE_API_URL || '';
 const ONBOARD_KEY = 'entropy_onboarded_v1';
@@ -102,30 +102,33 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToast(null), tone === 'ok' ? 3000 : 5000);
   }, []);
 
+  // The user's identity comes only from a verified token; the server ignores
+  // any client-supplied user ID.
   const authHeaders = useCallback(() => {
-    const h = {};
-    if (user?.token) {
-      h.Authorization = `Bearer ${user.token}`;
-      h['X-User-Id'] = user.id;
-    } else if (user?.id) {
-      h['X-User-Id'] = user.id;
-    } else {
-      h['X-Guest'] = '1';
-    }
-    return h;
+    if (user?.token) return { Authorization: `Bearer ${user.token}` };
+    return { 'X-Guest': '1' };
   }, [user]);
 
+  // Sessions start only after the sign-in state is known, so a signed-in
+  // learner never gets a guest sandbox by accident.
+  const [authReady, setAuthReady] = useState(!oidcConfigured);
   useEffect(() => {
-    const refresh = () => {
-      currentOIDCUser()
-        .then((nextUser) => {
-          if (nextUser) setUser(nextUser);
-        })
-        .catch(() => setUser(null));
+    let alive = true;
+    const off = onAuthChange((next) => alive && setUser(next));
+    initAuth().then((initial) => {
+      if (!alive) return;
+      setUser(initial);
+      setAuthReady(true);
+    });
+    // Keep the access token fresh for REST calls while the tab is open.
+    const timer = setInterval(() => {
+      accessToken().catch(() => {});
+    }, 60 * 1000);
+    return () => {
+      alive = false;
+      off();
+      clearInterval(timer);
     };
-    refresh();
-    const timer = setInterval(refresh, 5 * 60 * 1000);
-    return () => clearInterval(timer);
   }, []);
 
   const startSession = useCallback(
@@ -170,8 +173,10 @@ export default function App() {
       setShowOnboarding(false);
       return;
     }
-    if (!showOnboarding) startSession();
-  }, [showOnboarding, startSession]);
+    if (!showOnboarding && authReady && !sessionId) startSession();
+    // startSession changes when the user signs in; that must not start a second sandbox.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showOnboarding, authReady]);
 
   useEffect(() => {
     if (!user?.id) {
@@ -184,7 +189,7 @@ export default function App() {
       .catch(() => setHistory([]));
   }, [user, sessionId, authHeaders]);
 
-  const wsState = useWebSocket(sessionId, user?.token || '');
+  const wsState = useWebSocket(sessionId, accessToken);
   const {
     connected,
     reconnecting,
@@ -231,11 +236,13 @@ export default function App() {
   const [ptyUrl, setPtyUrl] = useState(null);
   useEffect(() => {
     if (!connected || !startedAt || !sessionId || ptyUrl) return;
-    const params = new URLSearchParams({ session_id: sessionId });
-    if (user?.token) params.set('access_token', user.token);
-    else params.set('guest', '1');
-    setPtyUrl(`${WS_BASE}/pty?${params.toString()}`);
-  }, [connected, startedAt, sessionId, user, ptyUrl]);
+    setPtyUrl(`${WS_BASE}/pty?${new URLSearchParams({ session_id: sessionId }).toString()}`);
+  }, [connected, startedAt, sessionId, ptyUrl]);
+
+  const ptyAuth = useCallback(async () => {
+    const token = await accessToken().catch(() => '');
+    return token ? `access_token=${encodeURIComponent(token)}` : 'guest=1';
+  }, []);
 
   useEffect(() => {
     if (lastError) showToast(lastError.message, 'warn');
@@ -283,7 +290,20 @@ export default function App() {
   }, [explainLastFailure]);
 
   if (showOnboarding) {
-    return <Onboarding onStart={startSession} error={bootError} />;
+    return (
+      <>
+        <Onboarding
+          onStart={startSession}
+          error={bootError}
+          ready={authReady}
+          user={user}
+          oidcConfigured={oidcConfigured}
+          onSignIn={() => setAuthOpen(true)}
+          onSignOut={handleSignOut}
+        />
+        {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
+      </>
+    );
   }
 
   if (!sessionId) {
@@ -329,7 +349,6 @@ export default function App() {
             )}
             <AuthBar
               user={user}
-              onGuest={() => handleSignOut()}
               onSignIn={() => {
                 setAuthError('');
                 setAuthOpen(true);
@@ -364,6 +383,7 @@ export default function App() {
               cwd={cwd}
               restoredHistory={restoredHistory}
               ptyUrl={ptyUrl}
+              ptyAuth={ptyAuth}
             />
           </div>
           <div className="max-h-56 flex flex-col">

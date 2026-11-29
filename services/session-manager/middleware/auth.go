@@ -19,9 +19,11 @@ func AuthMiddleware(next http.Handler) http.Handler {
 	jwksURL := strings.TrimSpace(os.Getenv("OIDC_JWKS_URL"))
 	clientID := strings.TrimSpace(os.Getenv("OIDC_CLIENT_ID"))
 
-	// No configured OIDC provider => keep guest/local behavior.
+	// No configured OIDC provider => guest-only mode. Identity cannot be
+	// proven, so a client-supplied X-User-Id is never trusted.
 	if issuer == "" {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			r.Header.Del("X-User-Id")
 			next.ServeHTTP(w, r)
 		})
 	}
@@ -32,6 +34,10 @@ func AuthMiddleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+
+		// X-User-Id is set only from a verified token below; drop any value the
+		// client sent so a guest cannot act as another user.
+		r.Header.Del("X-User-Id")
 
 		auth := r.Header.Get("Authorization")
 		token := ""

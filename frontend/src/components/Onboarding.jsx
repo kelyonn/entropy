@@ -26,7 +26,7 @@ const SAMPLE = [
   ['Permissions', 'Permission denied on deploy'],
 ];
 
-export default function Onboarding({ onStart, error }) {
+export default function Onboarding({ onStart, error, ready = true, user, oidcConfigured, onSignIn, onSignOut }) {
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center p-4 md:p-8">
       <div className="panel max-w-4xl w-full grid md:grid-cols-5 overflow-hidden">
@@ -63,15 +63,32 @@ export default function Onboarding({ onStart, error }) {
 
           {error && <p className="mt-6 text-sm text-danger">{error}</p>}
 
-          <button
-            type="button"
-            onClick={() => onStart()}
-            className="mt-8 w-full sm:w-auto px-6 bg-accent text-white font-medium py-2.5 rounded-panel hover:opacity-90 transition-opacity"
-          >
-            Start sandbox
-          </button>
+          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <button
+              type="button"
+              onClick={() => onStart()}
+              disabled={!ready}
+              className="w-full sm:w-auto px-6 bg-accent text-white font-medium py-2.5 rounded-panel hover:opacity-90 transition-opacity disabled:opacity-50"
+            >
+              {ready ? 'Start sandbox' : 'Checking sign-in...'}
+            </button>
+            {oidcConfigured && ready && !user && (
+              <button type="button" onClick={onSignIn} className="text-sm font-medium text-accent hover:underline">
+                Sign in or create an account
+              </button>
+            )}
+            {user && (
+              <span className="text-sm text-ink-muted">
+                Signed in as <span className="text-ink">{user.name || user.email}</span>.{' '}
+                <button type="button" onClick={onSignOut} className="font-medium text-accent hover:underline">
+                  Sign out
+                </button>
+              </span>
+            )}
+          </div>
           <p className="mt-3 text-xs text-ink-muted">
-            No account needed. Sandboxes have no network, 256 MB of memory, half a CPU, and end after an hour.
+            No account needed. Sign in to keep lab progress and session history. Sandboxes have no network, 256 MB of
+            memory, half a CPU, and end after an hour.
           </p>
         </div>
 

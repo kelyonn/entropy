@@ -1,19 +1,42 @@
 {
   "realm": "entropy",
+  "displayName": "Entropy",
   "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "rememberMe": true,
+  "resetPasswordAllowed": false,
+  "verifyEmail": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 7200,
+  "ssoSessionMaxLifespan": 36000,
   "clients": [
     {
       "clientId": "entropy-app",
-      "name": "Entropy Frontend",
+      "name": "Entropy",
       "protocol": "openid-connect",
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": true,
       "implicitFlowEnabled": false,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["http://localhost:3000/*"],
-      "webOrigins": ["*"],
+      "rootUrl": "http://localhost:3000",
+      "baseUrl": "/",
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "http://127.0.0.1:3000/*",
+        "http://localhost:3002/*",
+        "http://127.0.0.1:3002/*",
+        "http://localhost:5175/*",
+        "http://127.0.0.1:5175/*"
+      ],
+      "webOrigins": ["+"],
       "attributes": {
+        "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "+"
       }
     }
@@ -24,6 +47,8 @@
       "enabled": true,
       "email": "user@example.com",
       "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "Learner",
       "credentials": [
         {
           "type": "password",
@@ -34,4 +59,3 @@
     }
   ]
 }
-

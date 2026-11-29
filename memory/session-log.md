@@ -150,3 +150,18 @@ Append-only. Newest entries at the bottom. One block per working session.
 - Host port 3000 may be taken by another local stack; override the frontend port locally.
 - Not run: Playwright e2e and the Docker lab-solvability test. docs/local-ops.md still says
   `sleep 35` exits 124; the interactive PTY terminal does not apply the 30s limit.
+
+## 2026-11-18 — Sign-in fixes and usage guide
+- Login was broken in several ways: silent-check-sso.html never posted back (init waited for
+  a timeout), tokens were never refreshed, sessions started as guest before sign-in resolved,
+  a token refresh reconnected the WebSocket, the PTY reused a stale token, the test user lacked
+  first/last name (Keycloak 26 forced a profile page), and redirect URIs only allowed port 3000.
+- A sign-in redirect killed the sandbox (5-second disconnect grace, Req 11.1). Added an explicit
+  3-minute hold before redirect; closing the tab still ends the session in 5 seconds.
+- Security: guests could set `X-User-Id` to act as another user; the middleware now strips it.
+- Validator accepts Keycloak `azp` when `OIDC_CLIENT_ID` is set (Compose default now entropy-app).
+- New `docs/usage-guide.md`; README links it; local-ops `sleep 35` note corrected; untracked
+  session-manager.pid.
+- Verified in the browser on Compose: sign in, reload, sign out, register page, guest sandbox
+  claimed after sign-in. Playwright e2e 2/2 against Compose with local Chrome.
+

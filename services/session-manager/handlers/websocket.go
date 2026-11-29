@@ -501,6 +501,13 @@ func (h *WebSocketHandler) Handle(w http.ResponseWriter, r *http.Request) {
 		}
 		existingContainerID = s.ContainerID
 		userID = s.UserID
+		if userID == "" {
+			if signedIn := r.Header.Get("X-User-Id"); signedIn != "" {
+				if err := h.manager.Claim(ctx, sessionID, signedIn); err == nil {
+					userID = signedIn
+				}
+			}
+		}
 	}
 	if userID == "" {
 		userID = r.Header.Get("X-User-Id")
@@ -535,7 +542,13 @@ func (h *WebSocketHandler) Handle(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		disconnectScheduled = true
-		h.manager.ScheduleDisconnect(sessionID, 5*time.Second, func() {
+		grace := 5 * time.Second
+		// A sign-in redirect is a planned, short absence: keep the sandbox for
+		// the hold window. The hold is consumed so it covers one disconnect.
+		if held, err := h.rdb.GetDel(context.Background(), SignInHoldKey(sessionID)).Result(); err == nil && held != "" {
+			grace = SignInHold
+		}
+		h.manager.ScheduleDisconnect(sessionID, grace, func() {
 			h.logger.Info("terminating disconnected session", zap.String("session_id", sessionID))
 			persistSummary("connection lost", false)
 			_, _ = h.manager.MarkTerminating(context.Background(), sessionID)

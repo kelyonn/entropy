@@ -58,13 +58,16 @@ JSON with `session_id` from session new.
 
 1. Open `http://localhost:3000`, start a guest sandbox.
 2. Run `echo hello` — terminal output and connected status.
-3. Run `sleep 35` — exit code `124`, container still usable for the next command.
+3. Run `sleep 35`, then Ctrl+C — the shell returns to a prompt and the container
+   is still usable. The interactive terminal has no per-command time limit; the
+   30-second limit (exit code `124`) applies only to line mode.
 4. Save snapshot, end session, restore from history (signed-in history needs
    Keycloak).
 5. AI panel streams from Ollama when the model is available; otherwise fallback
    text (not a hard failure). First model pull can take several minutes.
-6. Sign in via OIDC when Keycloak is up (`http://127.0.0.1:8087`); guest still
-   works without signing in.
+6. Sign in from the header or start page with `user@example.com` / `entropy123`
+   (or create an account). A guest sandbox moves to the account on sign-in.
+   Guest still works without signing in. See `docs/usage-guide.md`.
 
 ## Observability
 

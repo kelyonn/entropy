@@ -55,8 +55,8 @@ services:
     image: quay.io/keycloak/keycloak:26.0.0
     command: start-dev --import-realm
     environment:
-      KEYCLOAK_ADMIN: admin
-      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
     ports:
       - "8087:8080"
     volumes:
@@ -143,9 +143,9 @@ services:
       - S3_ACCESS_KEY=minioadmin
       - S3_SECRET_KEY=minioadmin
       - S3_REGION=us-east-1
-      - OIDC_ISSUER_URL=${OIDC_ISSUER_URL:-http://127.0.0.1:8087/realms/entropy}
+      - OIDC_ISSUER_URL=${OIDC_ISSUER_URL-http://127.0.0.1:8087/realms/entropy}
       - OIDC_JWKS_URL=${OIDC_JWKS_URL:-http://keycloak:8080/realms/entropy/protocol/openid-connect/certs}
-      - OIDC_CLIENT_ID=${OIDC_CLIENT_ID:-}
+      - OIDC_CLIENT_ID=${OIDC_CLIENT_ID:-entropy-app}
       - LLM_PROVIDER=ollama
       - LLM_MODEL=${OLLAMA_MODEL:-llama3}
     volumes:
@@ -204,7 +204,9 @@ services:
         VITE_OIDC_REALM: ${VITE_OIDC_REALM:-entropy}
         VITE_OIDC_CLIENT_ID: ${VITE_OIDC_CLIENT_ID:-entropy-app}
     ports:
-      - "3000:80"
+      # Override with FRONTEND_PORT when 3000 is taken; add that port to the
+      # Keycloak client redirect URIs (keycloak/entropy-realm.json) if it is new.
+      - "${FRONTEND_PORT:-3000}:80"
     depends_on:
       session-manager:
         condition: service_healthy

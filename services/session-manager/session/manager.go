@@ -205,6 +205,28 @@ func (m *Manager) RegisterRestored(ctx context.Context, id, userID, containerID 
 	return nil
 }
 
+// Claim assigns an ownerless (guest) session to a signed-in user, so a learner
+// who signs in mid-session keeps the sandbox and sees it in their history.
+// Sessions that already belong to someone are left unchanged.
+func (m *Manager) Claim(ctx context.Context, id, userID string) error {
+	if userID == "" {
+		return nil
+	}
+	s, err := m.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if s.UserID != "" {
+		return nil
+	}
+	s.UserID = userID
+	if err := m.save(ctx, s); err != nil {
+		return err
+	}
+	m.rdb.SAdd(ctx, "user:sessions:"+userID, id)
+	return nil
+}
+
 func (m *Manager) Touch(ctx context.Context, id string) error {
 	s, err := m.Get(ctx, id)
 	if err != nil {

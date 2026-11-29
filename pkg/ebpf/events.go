@@ -3,10 +3,10 @@ package ebpf
 import "time"
 
 const (
-	EventOOMKill      = "oom_kill"
-	EventKernelPanic  = "kernel_panic"
-	EventSegfault     = "segfault"
-	EventProcessKill  = "process_kill"
+	EventOOMKill     = "oom_kill"
+	EventKernelPanic = "kernel_panic"
+	EventSegfault    = "segfault"
+	EventProcessKill = "process_kill"
 )
 
 type KernelEvent struct {

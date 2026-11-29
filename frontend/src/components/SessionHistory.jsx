@@ -3,7 +3,7 @@ export default function SessionHistory({ sessions, onRestore }) {
     return (
       <div className="panel p-3">
         <h2 className="text-sm font-semibold text-ink mb-2">Saved sessions</h2>
-        <p className="text-xs text-ink-muted">Sign in to see session history.</p>
+        <p className="text-xs text-ink-muted">No saved sessions yet.</p>
       </div>
     );
   }

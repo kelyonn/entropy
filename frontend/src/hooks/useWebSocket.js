@@ -15,7 +15,11 @@ const nextId = () => {
 // useWebSocket owns the session connection. Terminal output is delivered
 // through a subscriber instead of React state so no chunk is ever dropped by
 // batched renders.
-export function useWebSocket(sessionId, authToken = '') {
+// getToken returns a fresh access token ('' for guests). It is read on every
+// (re)connect, so a token refresh never tears down a live socket.
+export function useWebSocket(sessionId, getToken) {
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
   const ws = useRef(null);
   const reconnectAttempts = useRef(0);
   const intentionalClose = useRef(false);
@@ -220,10 +224,17 @@ export function useWebSocket(sessionId, authToken = '') {
     [emitTerminal, pushTimeline, finishAI],
   );
 
-  const connect = useCallback(() => {
+  const connect = useCallback(async () => {
     if (!sessionId) return;
     intentionalClose.current = false;
     setReconnecting(reconnectAttempts.current > 0);
+    let authToken = '';
+    try {
+      authToken = (await getTokenRef.current?.()) || '';
+    } catch {
+      authToken = '';
+    }
+    if (intentionalClose.current) return;
     const params = new URLSearchParams({ session_id: sessionId });
     if (authToken) params.set('access_token', authToken);
     else params.set('guest', '1');
@@ -252,7 +263,7 @@ export function useWebSocket(sessionId, authToken = '') {
       }
     };
     socket.onerror = () => {};
-  }, [sessionId, authToken, handleMessage]);
+  }, [sessionId, handleMessage]);
 
   useEffect(() => {
     connect();

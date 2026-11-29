@@ -49,6 +49,8 @@ docker compose up --build
 open http://localhost:3000
 ```
 
+Start as a guest, or sign in with the local test account `user@example.com` / `entropy123`. The [usage guide](docs/usage-guide.md) walks through sign-in, labs, modes, snapshots, configuration and troubleshooting.
+
 
 ## A session
 
@@ -168,6 +170,7 @@ The target deployment is one free Linux VM running the same Compose stack, with 
 | [`docs/your-actions.md`](docs/your-actions.md) | Every operator step: VM, tunnel, Keycloak redirects, acceptance |
 | [`docs/production-inputs.md`](docs/production-inputs.md) | The inputs it needs, one at a time |
 | [`docs/local-ops.md`](docs/local-ops.md) | Local checks |
+| [`docs/usage-guide.md`](docs/usage-guide.md) | Using Entropy: sign-in, labs, modes, configuration, troubleshooting |
 
 ## Status
 

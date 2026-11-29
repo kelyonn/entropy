@@ -72,6 +72,7 @@ func main() {
 	mux.HandleFunc("/api/session/new", sessionHandler.Create)
 	mux.HandleFunc("/api/session/restore", restoreHandler.Restore)
 	mux.HandleFunc("/api/session/snapshot", restoreHandler.Snapshot)
+	mux.HandleFunc("/api/session/hold", sessionHandler.Hold)
 	mux.HandleFunc("/api/sessions", sessionHandler.List)
 	mux.HandleFunc("/api/dashboard", sessionHandler.Dashboard)
 	mux.HandleFunc("/api/labs", labsHandler.List)
