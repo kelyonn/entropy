@@ -221,6 +221,7 @@ services:
 
   prometheus:
     image: prom/prometheus:latest
+    profiles: ["observability"]
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./prometheus-alerts.yml:/etc/prometheus/alerts.yml:ro
@@ -232,6 +233,7 @@ services:
 
   loki:
     image: grafana/loki:latest
+    profiles: ["observability"]
     command: -config.file=/etc/loki/config.yaml
     volumes:
       - ./loki-config.yaml:/etc/loki/config.yaml:ro
@@ -240,6 +242,7 @@ services:
 
   promtail:
     image: grafana/promtail:latest
+    profiles: ["observability"]
     command: -config.file=/etc/promtail/config.yml
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
@@ -249,6 +252,7 @@ services:
 
   grafana:
     image: grafana/grafana:latest
+    profiles: ["observability"]
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
     environment:

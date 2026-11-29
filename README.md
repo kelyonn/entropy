@@ -110,9 +110,9 @@ flowchart LR
 | **Session manager** | HTTP and WebSocket gateway, OIDC JWT validation, session lifecycle, persistence, Prometheus metrics |
 | **Spawner** | Isolated Docker spawn, streaming exec, timeout signalling, statistics, image save and load |
 | **AI explainer** | Streaming explanations from a local Ollama model, with caching, rate limiting, a circuit breaker, and deterministic fallbacks when the model is unavailable |
-| **eBPF monitor** | Real kernel probes on Linux, and a local simulator emitting the identical event shape everywhere else |
+| **eBPF monitor** | Real kernel probes by default (kills, exits, OOM kills, file deletions, connection attempts), with a simulator emitting the identical event shape where probes cannot attach |
 
-Exactly four backend services, by rule. Postgres holds sessions, Redis holds the ephemeral state, MinIO holds snapshots, and Prometheus, Grafana, Loki and Promtail watch all of it.
+Exactly four backend services, by rule. Postgres holds sessions, Redis holds the ephemeral state and an S3-compatible store (RustFS) holds snapshots. Prometheus, Grafana, Loki and Promtail are opt-in, so a single host runs the demo without them.
 
 ## Run it
 
@@ -122,16 +122,16 @@ Docker and Docker Compose. Go 1.26+ and Node 20+ only for working on a service n
 docker compose up --build
 ```
 
-Open **http://localhost:3000**.
+Open **http://localhost:3000**. Add monitoring with `docker compose --profile observability up --build`.
 
 | Port | Service |
 |---|---|
 | `3000` | The app (nginx, proxying `/health`, `/api`, `/ws`) |
 | `8082` | Session manager |
 | `8087` | Keycloak |
-| `3001` | Grafana |
-| `9090` | Prometheus |
-| `3100` | Loki |
+| `3001` | Grafana (observability profile) |
+| `9090` | Prometheus (observability profile) |
+| `3100` | Loki (observability profile) |
 
 ```bash
 curl -i http://127.0.0.1:3000/health
