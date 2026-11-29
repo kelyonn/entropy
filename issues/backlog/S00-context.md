@@ -7,8 +7,6 @@ Stage: S0
 Give future sessions durable product, architecture, and process context.
 
 ## Checklist
-- [x] CLAUDE.md
-- [x] AGENTS.md
 - [x] ROADMAP.md
 - [x] STATUS.md
 - [x] README.md

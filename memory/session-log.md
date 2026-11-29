@@ -3,7 +3,7 @@
 Append-only. Newest entries at the bottom. One block per working session.
 
 ## 2026-07-17 — Stage 0: repo context scaffold
-- Created durable context: CLAUDE.md, AGENTS.md, ROADMAP.md, STATUS.md,
+- Created durable context: ROADMAP.md, STATUS.md,
   README.md.
 - Set up `docs/`: copied requirements and design from root, added a
   "Local-first deviations" section to `docs/design.md`, wrote
